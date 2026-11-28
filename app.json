@@ -9,9 +9,6 @@
     "owner": "adelefaells-organization",
     "icon": "./src/assets/images/icon.png",
     "scheme": "mintyflow",
-    "updates": {
-      "enabled": false
-    },
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -40,7 +37,6 @@
     },
     "plugins": [
       "./plugins/with-android-release-signing",
-      "./plugins/with-sqlite-source-build",
       "expo-router",
       "expo-localization",
       "expo-font",
