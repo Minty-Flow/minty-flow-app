@@ -37,6 +37,7 @@
     },
     "plugins": [
       "./plugins/with-android-release-signing",
+      "./plugins/with-android-release-apks",
       "expo-router",
       "expo-localization",
       "expo-font",
