@@ -1,5 +1,6 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
+import { useSharedValue } from "react-native-reanimated"
 import {
   Canvas,
   Circle,
@@ -27,6 +28,7 @@ import {
 
 const CHART_HEIGHT = 200
 const LABEL_HEIGHT = 20
+const PLOT_HEIGHT = CHART_HEIGHT - LABEL_HEIGHT
 const PLOT_PAD = 8
 const Y_TICKS = 4
 const MAX_X_LABELS = 6
@@ -55,19 +57,34 @@ export function NetWorthChart({
   currency,
   interval,
 }: NetWorthChartProps) {
-  const { theme } = useUnistyles()
-  const [width, setWidth] = useState(0)
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
-
   const points = bucketTimeline(timeline, interval)
   if (points.length < 2) return null
 
-  const plotHeight = CHART_HEIGHT - LABEL_HEIGHT
-  const { linePath, areaPath, min, span, xAt, yAt } = buildLineChartPaths(
-    points.map((p) => p.balance),
-    width,
-    plotHeight,
-    PLOT_PAD,
+  return <Chart points={points} currency={currency} interval={interval} />
+}
+
+// Separate from the guard above: an early return in this body would make React
+// Compiler rebuild the paths on every scrubbed point.
+function Chart({
+  points,
+  currency,
+  interval,
+}: Omit<NetWorthChartProps, "timeline"> & { points: BalanceTimelinePoint[] }) {
+  const { theme } = useUnistyles()
+  const [width, setWidth] = useState(0)
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  // The selected point as the UI thread knows it, so JS hears only of changes.
+  const scrubbed = useSharedValue<number | null>(null)
+
+  const { linePath, areaPath, min, span, xAt, yAt } = useMemo(
+    () =>
+      buildLineChartPaths(
+        points.map((p) => p.balance),
+        width,
+        PLOT_HEIGHT,
+        PLOT_PAD,
+      ),
+    [points, width],
   )
 
   const gridValues = Array.from({ length: Y_TICKS }, (_, i) =>
@@ -78,19 +95,25 @@ export function NetWorthChart({
     Math.round((i / Math.max(labelCount - 1, 1)) * (points.length - 1)),
   )
 
-  const select = (x: number) => {
+  const lastIndex = points.length - 1
+  const select = (index: number | null) => {
+    "worklet"
+    if (scrubbed.get() === index) return
+    scrubbed.set(index)
+    scheduleOnRN(setActiveIndex, index)
+  }
+  const scrub = (x: number) => {
+    "worklet"
     if (width === 0) return
     const ratio = Math.min(Math.max(x / width, 0), 1)
-    setActiveIndex(Math.round(ratio * (points.length - 1)))
+    select(Math.round(ratio * lastIndex))
   }
-  const clear = () => setActiveIndex(null)
 
   const gesture = Gesture.Pan()
     .activeOffsetX([-8, 8])
-    .onStart((e) => scheduleOnRN(select, e.x))
-    .onUpdate((e) => scheduleOnRN(select, e.x))
-    .onEnd(() => scheduleOnRN(clear))
-    .onFinalize(() => scheduleOnRN(clear))
+    .onStart((e) => scrub(e.x))
+    .onUpdate((e) => scrub(e.x))
+    .onFinalize(() => select(null))
 
   const active = activeIndex === null ? null : points[activeIndex]
   const activeX = activeIndex === null ? 0 : xAt(activeIndex)
@@ -122,7 +145,7 @@ export function NetWorthChart({
               <Path path={areaPath} style="fill">
                 <LinearGradient
                   start={vec(0, 0)}
-                  end={vec(0, plotHeight)}
+                  end={vec(0, PLOT_HEIGHT)}
                   colors={[
                     `${theme.colors.primary}40`,
                     `${theme.colors.primary}00`,
@@ -141,7 +164,7 @@ export function NetWorthChart({
                 <>
                   <Line
                     p1={vec(activeX, 0)}
-                    p2={vec(activeX, plotHeight)}
+                    p2={vec(activeX, PLOT_HEIGHT)}
                     color="rgba(150,150,150,0.5)"
                     strokeWidth={1}
                   />
@@ -222,13 +245,13 @@ const styles = StyleSheet.create((theme) => ({
     direction: "ltr",
   },
   canvas: {
-    height: CHART_HEIGHT - LABEL_HEIGHT,
+    height: PLOT_HEIGHT,
   },
   yLabels: {
     position: "absolute",
     top: 0,
     left: 0,
-    height: CHART_HEIGHT - LABEL_HEIGHT,
+    height: PLOT_HEIGHT,
     justifyContent: "space-between",
     paddingVertical: PLOT_PAD - 6,
   },
