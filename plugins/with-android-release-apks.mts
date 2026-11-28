@@ -5,12 +5,20 @@ const { withAppBuildGradle } = configPlugins
 
 // Only `assembleRelease` splits: debug builds stay single, and the Play bundle
 // is already split by Play. Run it apart from `bundleRelease`.
-const ABI_SPLITS = `    splits {
+// The universal APK would otherwise carry every architecture the libraries ship,
+// because splitting turns off React Native's own ABI filter.
+const ABI_SPLITS = `    def appAbis = (findProperty("reactNativeArchitectures") ?: "armeabi-v7a,arm64-v8a").split(",")*.trim()
+    splits {
         abi {
             enable gradle.startParameter.taskNames.any { it.endsWith("assembleRelease") }
             reset()
-            include(*(findProperty("reactNativeArchitectures") ?: "armeabi-v7a,arm64-v8a").split(","))
+            include(*appAbis)
             universalApk true
+        }
+    }
+    defaultConfig {
+        ndk {
+            abiFilters(*appAbis)
         }
     }
 `
