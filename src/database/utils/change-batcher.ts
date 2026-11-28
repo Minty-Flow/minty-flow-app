@@ -36,6 +36,13 @@ export function createChangeBatcher({
     }
   }
 
+  function notify(table: string): void {
+    changed.add(table)
+    if (scheduled) return
+    scheduled = true
+    schedule(flush)
+  }
+
   return {
     watch(tables: readonly string[], run: () => void): () => void {
       const watcher = { tables, run }
@@ -44,11 +51,10 @@ export function createChangeBatcher({
         watchers.delete(watcher)
       }
     },
-    notify(table: string): void {
-      changed.add(table)
-      if (scheduled) return
-      scheduled = true
-      schedule(flush)
+    notify,
+    /** Re-runs every watcher, for changes that sent no events. */
+    notifyAll(): void {
+      for (const { tables } of watchers) tables.forEach(notify)
     },
   }
 }

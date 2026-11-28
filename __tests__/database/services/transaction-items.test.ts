@@ -11,6 +11,7 @@ vi.mock("~/database/drizzle/db", async () => {
 // The read model imports a live-query hook that needs expo-sqlite.
 vi.mock("~/database/drizzle/use-live-query", () => ({
   useLiveQuery: () => ({}),
+  withoutChangeEvents: (write: () => Promise<unknown>) => write(),
 }))
 vi.mock("~/styles/theme/registry", () => ({ getThemeStrict: () => null }))
 

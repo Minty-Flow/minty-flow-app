@@ -15,15 +15,40 @@ const batcher = createChangeBatcher({
   isBlocked: isTransactionOpen,
 })
 
-let isListening = false
+let listener: ReturnType<typeof addDatabaseChangeListener> | null = null
+let pauses = 0
+
+function listen(): void {
+  if (pauses > 0) return
+  listener ??= addDatabaseChangeListener(({ tableName }) =>
+    batcher.notify(tableName),
+  )
+}
 
 /** One native listener feeds every live query. Returns the unsubscribe. */
 export function watchTables(tables: string[], run: () => void): () => void {
-  if (!isListening) {
-    addDatabaseChangeListener(({ tableName }) => batcher.notify(tableName))
-    isListening = true
-  }
+  listen()
   return batcher.watch(tables, run)
+}
+
+/**
+ * Runs a bulk write with the native listener removed, then re-runs every live
+ * query. On Android each changed row otherwise queues an event that holds a JNI
+ * global reference until the JS thread is free, and the app aborts at 51,200.
+ */
+export async function withoutChangeEvents<T>(
+  write: () => Promise<T>,
+): Promise<T> {
+  pauses++
+  listener?.remove()
+  listener = null
+  try {
+    return await write()
+  } finally {
+    pauses--
+    listen()
+    batcher.notifyAll()
+  }
 }
 
 /**
