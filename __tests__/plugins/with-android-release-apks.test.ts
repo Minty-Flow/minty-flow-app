@@ -17,6 +17,8 @@ describe("addReleaseApkSettings", () => {
 
     expect(result).toContain("proguard-android-optimize.txt")
     expect(result).toContain("universalApk true")
+    // The universal file carries only the architectures the app is built for.
+    expect(result).toContain("abiFilters(*appAbis)")
     expect(addReleaseApkSettings(result)).toBe(result)
   })
 
