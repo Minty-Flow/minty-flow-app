@@ -70,7 +70,8 @@
 │   │   │   └── trashed-transactions-read-only.test.ts
 │   │   ├── utils/
 │   │   │   ├── change-batcher.test.ts
-│   │   │   └── get-balance-delta.test.ts
+│   │   │   ├── get-balance-delta.test.ts
+│   │   │   └── result-cache.test.ts
 │   │   ├── commit-events.test.ts
 │   │   └── transaction-nesting.test.ts
 │   ├── helpers/
@@ -653,6 +654,7 @@
 │   │   │   ├── has-attachments-from-extra.ts
 │   │   │   ├── import-snapshot.ts
 │   │   │   ├── recurring-template-refs.ts
+│   │   │   ├── result-cache.ts
 │   │   │   └── reuse-rows.ts
 │   │   ├── commit-events.ts
 │   │   ├── db.ts

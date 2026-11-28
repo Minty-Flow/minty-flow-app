@@ -1,5 +1,5 @@
 import { addWeeks } from "date-fns/addWeeks"
-import { eq, sql } from "drizzle-orm"
+import { eq, getTableName, sql } from "drizzle-orm"
 import { useIsFocused } from "expo-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -20,9 +20,14 @@ import {
   categories,
   tags,
   transactions,
+  transactionTags,
+  transfers,
 } from "~/database/drizzle/schema"
+import { createResultCache } from "~/database/utils/result-cache"
 import { useIsActiveTab } from "~/hooks/use-tab-visibility"
 import { useDayKey } from "~/hooks/use-time-reactivity"
+import i18n from "~/i18n/config"
+import { useCalendarFormatStore } from "~/stores/calendar-format.store"
 import { useWeekStartStore } from "~/stores/week-start.store"
 import type { Account } from "~/types/accounts"
 import type {
@@ -42,7 +47,7 @@ import {
 } from "~/utils/stats-date-range"
 import type { DateRangePresetId } from "~/utils/time-utils"
 
-import { useLiveQuery } from "../use-live-query"
+import { useLiveQuery, watchTables } from "../use-live-query"
 
 export interface UseStatsInit {
   preset?: DateRangePresetId
@@ -87,6 +92,41 @@ function useStatsDatabaseChangeSignal(): string {
     category.updatedAt?.getTime() ?? 0,
     tag.updatedAt?.getTime() ?? 0,
   ].join(":")
+}
+
+// Everything `fetchAllStatsData` reads from the database.
+const STATS_TABLES = [
+  transactions,
+  transfers,
+  accounts,
+  categories,
+  tags,
+  transactionTags,
+]
+
+const statsCache = createResultCache<CurrencyStats[]>(4)
+let isCacheWatching = false
+
+/** Everything besides the rows that changes the result, labels included. */
+function statsCacheKey(range: StatsDateRange): string {
+  const { dateStyle, dateOrder } = useCalendarFormatStore.getState()
+  return JSON.stringify([
+    range,
+    getWeekStartsOn(),
+    i18n.language,
+    dateStyle,
+    dateOrder,
+    new Date().toDateString(),
+  ])
+}
+
+/** One read per period, shared by the stats screens until the data changes. */
+function readStats(range: StatsDateRange): Promise<CurrencyStats[]> {
+  if (!isCacheWatching) {
+    watchTables(STATS_TABLES.map(getTableName), statsCache.clear)
+    isCacheWatching = true
+  }
+  return statsCache.read(statsCacheKey(range), () => fetchAllStatsData(range))
 }
 
 function computeSupplements(accounts: Account[]): StatsSupplement[] {
@@ -321,7 +361,7 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     }
 
     try {
-      const stats = await fetchAllStatsData(range)
+      const stats = await readStats(range)
       finalizeFetch()
       if (fetchIdRef.current !== fetchId) return
       setByCurrency(stats)
@@ -363,6 +403,7 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
   }, [dateRange, dbChangeSignal, fetchData, isVisible])
   const refetch = useCallback(() => {
     setIsLoading(true)
+    statsCache.forget(statsCacheKey(dateRange))
     return fetchData(dateRange)
   }, [dateRange, fetchData])
   return {
@@ -384,37 +425,25 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
 export function useWrappedInsights(
   dateRange: StatsDateRange,
 ): UseWrappedInsightsReturn {
-  const [insights, setInsights] = useState<WrappedInsights[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const fetchIdRef = useRef(0)
-  const dbChangeSignal = useStatsDatabaseChangeSignal()
-
-  useEffect(() => {
-    void dbChangeSignal
-    const fetchId = ++fetchIdRef.current
-    setIsLoading(true)
-    fetchWrappedInsights(dateRange)
-      .then((result) => {
-        if (fetchIdRef.current === fetchId) setInsights(result)
-      })
-      .catch((error) => logger.error("wrapped insights fetch failed", error))
-      .finally(() => {
-        if (fetchIdRef.current === fetchId) setIsLoading(false)
-      })
-    return () => {
-      fetchIdRef.current++
-    }
-  }, [dateRange, dbChangeSignal])
-
-  return { insights, isLoading }
+  const key = rangeKey(dateRange, "")
+  const { value, readKey } = useStatsRead(
+    () => fetchWrappedInsights(dateRange),
+    key,
+    NO_INSIGHTS,
+  )
+  return { insights: value, isLoading: readKey !== key }
 }
 
 /**
- * Runs a synchronous stats read like `useStats` fetches: skipped while the
- * screen is hidden, immediate when `key` changes, debounced after writes.
- * Returns `initial` until the first read.
+ * Runs a stats read like `useStats` fetches: skipped while the screen is
+ * hidden, immediate when `key` changes, debounced after writes. `value` is
+ * `initial` until the first read; `readKey` names the read it came from.
  */
-function useStatsRead<T>(read: () => T, key: string, initial: T): T {
+function useStatsRead<T>(
+  read: () => T | Promise<T>,
+  key: string,
+  initial: T,
+): { value: T; readKey: string | undefined } {
   const [result, setResult] = useState<{
     key: string
     signal: string
@@ -431,19 +460,32 @@ function useStatsRead<T>(read: () => T, key: string, initial: T): T {
     if (!isVisible) return
     // Refocus with nothing changed: the stored value is still current.
     if (lastKey === key && lastSignal === dbChangeSignal) return
+    let isStale = false
     const timer = setTimeout(
       () => {
-        try {
-          setResult({ key, signal: dbChangeSignal, value: read() })
-        } catch (error) {
-          logger.error("stats read failed", { key, error: String(error) })
-        }
+        new Promise<T>((resolve) => resolve(read()))
+          .then((value) => {
+            if (!isStale) setResult({ key, signal: dbChangeSignal, value })
+          })
+          .catch((error) => {
+            logger.error("stats read failed", { key, error: String(error) })
+            if (isStale) return
+            // Keep what is shown, and stop reporting this read as loading.
+            setResult((prev) => ({
+              key,
+              signal: dbChangeSignal,
+              value: prev ? prev.value : initial,
+            }))
+          })
       },
       lastKey === key ? STATS_REFETCH_DEBOUNCE_MS : 0,
     )
-    return () => clearTimeout(timer)
+    return () => {
+      isStale = true
+      clearTimeout(timer)
+    }
   }, [key, dbChangeSignal, isVisible])
-  return result?.value ?? initial
+  return { value: result ? result.value : initial, readKey: lastKey }
 }
 
 const rangeKey = (range: StatsDateRange, currency: string) =>
@@ -451,6 +493,7 @@ const rangeKey = (range: StatsDateRange, currency: string) =>
 
 const NO_RECURRING_SPEND: RecurringSpend = { total: 0, count: 0 }
 const NO_PLACES: SpendingPlace[] = []
+const NO_INSIGHTS: WrappedInsights[] = []
 
 /** Confirmed recurring expenses in `dateRange` for `currency`. */
 export function useRecurringSpend(
@@ -461,7 +504,7 @@ export function useRecurringSpend(
     () => fetchRecurringSpend(dateRange, currency),
     rangeKey(dateRange, currency),
     NO_RECURRING_SPEND,
-  )
+  ).value
 }
 
 /** Located expenses in `dateRange` for `currency`, grouped by place. */
@@ -473,5 +516,5 @@ export function useSpendingPlaces(
     () => fetchSpendingPlaces(dateRange, currency),
     rangeKey(dateRange, currency),
     NO_PLACES,
-  )
+  ).value
 }

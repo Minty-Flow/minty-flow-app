@@ -17,8 +17,8 @@ const batcher = createChangeBatcher({
 
 let isListening = false
 
-/** One native listener feeds every live query. */
-function watchTables(tables: string[], run: () => void): () => void {
+/** One native listener feeds every live query. Returns the unsubscribe. */
+export function watchTables(tables: string[], run: () => void): () => void {
   if (!isListening) {
     addDatabaseChangeListener(({ tableName }) => batcher.notify(tableName))
     isListening = true
