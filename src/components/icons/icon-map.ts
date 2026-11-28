@@ -1,1882 +1,1428 @@
 import type { FC } from "react"
 import type { SvgProps } from "react-native-svg"
 
-// Filled icons
-import Adjustments from "./filled/Adjustments"
-import Alarm from "./filled/Alarm"
-import AlarmMinus from "./filled/AlarmMinus"
-import AlarmPlus from "./filled/AlarmPlus"
-import AlertCircle from "./filled/AlertCircle"
-import AlertTriangle from "./filled/AlertTriangle"
-import Analyze from "./filled/Analyze"
-import Apple from "./filled/Apple"
-import Archive from "./filled/Archive"
-import ArrowDownCircle from "./filled/ArrowDownCircle"
-import ArrowUpCircle from "./filled/ArrowUpCircle"
-import Atom2 from "./filled/Atom2"
-import Award from "./filled/Award"
-import BabyCarriage from "./filled/BabyCarriage"
-import Backspace from "./filled/Backspace"
-import BallBowling from "./filled/BallBowling"
-import Balloon from "./filled/Balloon"
-import Bandage from "./filled/Bandage"
-import Barbell from "./filled/Barbell"
-import Basket from "./filled/Basket"
-import Bath from "./filled/Bath"
-import Bed from "./filled/Bed"
-import BedFlat from "./filled/BedFlat"
-import Beer from "./filled/Beer"
-import Bell from "./filled/Bell"
-import BellMinus from "./filled/BellMinus"
-import BellPlus from "./filled/BellPlus"
-import BellRinging from "./filled/BellRinging"
-import BellX from "./filled/BellX"
-import Bike from "./filled/Bike"
-import Binoculars from "./filled/Binoculars"
-import Blender from "./filled/Blender"
-import Bolt from "./filled/Bolt"
-import Book from "./filled/Book"
-import Bookmark from "./filled/Bookmark"
-import Bookmarks from "./filled/Bookmarks"
-import Bottle from "./filled/Bottle"
-import Bowl from "./filled/Bowl"
-import BowlChopsticks from "./filled/BowlChopsticks"
-import BowlSpoon from "./filled/BowlSpoon"
-import BrandApple from "./filled/BrandApple"
-import BrandFacebook from "./filled/BrandFacebook"
-import BrandGoogle from "./filled/BrandGoogle"
-import BrandInstagram from "./filled/BrandInstagram"
-import BrandLinkedin from "./filled/BrandLinkedin"
-import BrandPaypal from "./filled/BrandPaypal"
-import BrandSpotify from "./filled/BrandSpotify"
-import BrandStripe from "./filled/BrandStripe"
-import BrandTwitter from "./filled/BrandTwitter"
-import BrandWhatsapp from "./filled/BrandWhatsapp"
-import BrandYoutube from "./filled/BrandYoutube"
-import Bread from "./filled/Bread"
-import Briefcase from "./filled/Briefcase"
-import Briefcase2 from "./filled/Briefcase2"
-import BuildingBridge2 from "./filled/BuildingBridge2"
-import Bulb from "./filled/Bulb"
-import Bus from "./filled/Bus"
-import Cactus from "./filled/Cactus"
-import Calculator from "./filled/Calculator"
-import Calendar from "./filled/Calendar"
-import CalendarEvent from "./filled/CalendarEvent"
-import CalendarMonth from "./filled/CalendarMonth"
-import CalendarWeek from "./filled/CalendarWeek"
-import Camera from "./filled/Camera"
-import Campfire from "./filled/Campfire"
-import Candle from "./filled/Candle"
-import Car from "./filled/Car"
-import Car4Wd from "./filled/Car4Wd"
-import Caravan from "./filled/Caravan"
-import CarSuv from "./filled/CarSuv"
-import CashBanknote from "./filled/CashBanknote"
-import ChartArea from "./filled/ChartArea"
-import ChartAreaLine from "./filled/ChartAreaLine"
-import ChartBubble from "./filled/ChartBubble"
-import ChartCandle from "./filled/ChartCandle"
-import ChartDonut from "./filled/ChartDonut"
-import ChartDots from "./filled/ChartDots"
-import ChartFunnel from "./filled/ChartFunnel"
-import ChartPie from "./filled/ChartPie"
-import Check from "./filled/Check"
-import ChefHat from "./filled/ChefHat"
-import Cherry from "./filled/Cherry"
-import ChristmasTree from "./filled/ChristmasTree"
-import Circle from "./filled/Circle"
-import CircleDot from "./filled/CircleDot"
-import CirclePlus from "./filled/CirclePlus"
-import Circles from "./filled/Circles"
-import Clipboard from "./filled/Clipboard"
-import Clock from "./filled/Clock"
-import ClockHour4 from "./filled/ClockHour4"
-import Cloud from "./filled/Cloud"
-import CloudComputing from "./filled/CloudComputing"
-import Coin from "./filled/Coin"
-import CoinBitcoin from "./filled/CoinBitcoin"
-import CoinEuro from "./filled/CoinEuro"
-import CoinPound from "./filled/CoinPound"
-import CoinRupee from "./filled/CoinRupee"
-import CoinYen from "./filled/CoinYen"
-import CoinYuan from "./filled/CoinYuan"
-import Compass from "./filled/Compass"
-import Confetti from "./filled/Confetti"
-import Cookie from "./filled/Cookie"
-import Copy from "./filled/Copy"
-import CreditCard from "./filled/CreditCard"
-import Crown from "./filled/Crown"
-import CurrentLocation from "./filled/CurrentLocation"
-import Dashboard from "./filled/Dashboard"
-import Database from "./filled/Database"
-import DeviceDesktop from "./filled/DeviceDesktop"
-import DeviceGamepad from "./filled/DeviceGamepad"
-import DeviceGamepad2 from "./filled/DeviceGamepad2"
-import DeviceHeartMonitor from "./filled/DeviceHeartMonitor"
-import DeviceMobile from "./filled/DeviceMobile"
-import DeviceSpeaker from "./filled/DeviceSpeaker"
-import DeviceTablet from "./filled/DeviceTablet"
-import DeviceTv from "./filled/DeviceTv"
-import DeviceWatch from "./filled/DeviceWatch"
-import Dialpad from "./filled/Dialpad"
-import Diamond from "./filled/Diamond"
-import Discount from "./filled/Discount"
-import Download from "./filled/Download"
-import Droplet from "./filled/Droplet"
-import Dumpling from "./filled/Dumpling"
-import Egg from "./filled/Egg"
-import EggFried from "./filled/EggFried"
-import Elevator from "./filled/Elevator"
-import Exchange from "./filled/Exchange"
-import ExternalLink from "./filled/ExternalLink"
-import Eye from "./filled/Eye"
-import FaceMask from "./filled/FaceMask"
-import Ferry from "./filled/Ferry"
-import File from "./filled/File"
-import FileAnalytics from "./filled/FileAnalytics"
-import FileDescription from "./filled/FileDescription"
-import FileDollar from "./filled/FileDollar"
-import FileInvoice from "./filled/FileInvoice"
-import Files from "./filled/Files"
-import FileText from "./filled/FileText"
-import Filter from "./filled/Filter"
-import Flag from "./filled/Flag"
-import Flag2 from "./filled/Flag2"
-import Flame from "./filled/Flame"
-import Flask from "./filled/Flask"
-import Flower from "./filled/Flower"
-import GardenCart from "./filled/GardenCart"
-import GasStation from "./filled/GasStation"
-import Gift from "./filled/Gift"
-import GiftCard from "./filled/GiftCard"
-import Glass from "./filled/Glass"
-import GlassFull from "./filled/GlassFull"
-import Globe from "./filled/Globe"
-import Golf from "./filled/Golf"
-import Graph from "./filled/Graph"
-import Hanger2 from "./filled/Hanger2"
-import Headphones from "./filled/Headphones"
-import Headset from "./filled/Headset"
-import Heart from "./filled/Heart"
-import Home from "./filled/Home"
-import Home2 from "./filled/Home2"
-import HospitalCircle from "./filled/HospitalCircle"
-import Hourglass from "./filled/Hourglass"
-import Id from "./filled/Id"
-import InfoCircle from "./filled/InfoCircle"
-import Key from "./filled/Key"
-import Keyboard from "./filled/Keyboard"
-import Leaf from "./filled/Leaf"
-import Library from "./filled/Library"
-import LibraryPlus from "./filled/LibraryPlus"
-import Lifebuoy from "./filled/Lifebuoy"
-import Link from "./filled/Link"
-import ListDetails from "./filled/ListDetails"
-import Lock from "./filled/Lock"
-import Lungs from "./filled/Lungs"
-import Magnet from "./filled/Magnet"
-import Mail from "./filled/Mail"
-import MailOpened from "./filled/MailOpened"
-import Man from "./filled/Man"
-import MapPin from "./filled/MapPin"
-import MedicalCross from "./filled/MedicalCross"
-import Melon from "./filled/Melon"
-import Message from "./filled/Message"
-import Message2 from "./filled/Message2"
-import MessageChatbot from "./filled/MessageChatbot"
-import MessageCircle from "./filled/MessageCircle"
-import MessageReport from "./filled/MessageReport"
-import Messages from "./filled/Messages"
-import Microphone from "./filled/Microphone"
-import Microscope from "./filled/Microscope"
-import Microwave from "./filled/Microwave"
-import Milk from "./filled/Milk"
-import MoodHappy from "./filled/MoodHappy"
-import Moon from "./filled/Moon"
-import Motorbike from "./filled/Motorbike"
-import Mountain from "./filled/Mountain"
-import Mug from "./filled/Mug"
-import Mushroom from "./filled/Mushroom"
-import Navigation from "./filled/Navigation"
-import Nurse from "./filled/Nurse"
-import Paint from "./filled/Paint"
-import Palette from "./filled/Palette"
-import Paw from "./filled/Paw"
-import Pencil from "./filled/Pencil"
-import Pennant from "./filled/Pennant"
-import Pennant2 from "./filled/Pennant2"
-import Phone from "./filled/Phone"
-import PhoneCall from "./filled/PhoneCall"
-import Photo from "./filled/Photo"
-import Pig from "./filled/Pig"
-import Pill from "./filled/Pill"
-import Pin from "./filled/Pin"
-import Pinned from "./filled/Pinned"
-import Pizza from "./filled/Pizza"
-import Plane from "./filled/Plane"
-import PlaneArrival from "./filled/PlaneArrival"
-import PlaneDeparture from "./filled/PlaneDeparture"
-import PlayerPause from "./filled/PlayerPause"
-import PlayerPlay from "./filled/PlayerPlay"
-import Playlist from "./filled/Playlist"
-import Plus from "./filled/Plus"
-import Presentation from "./filled/Presentation"
-import PresentationAnalytics from "./filled/PresentationAnalytics"
-import Puzzle from "./filled/Puzzle"
-import Quote from "./filled/Quote"
-import ReceiptDollar from "./filled/ReceiptDollar"
-import ReceiptEuro from "./filled/ReceiptEuro"
-import ReceiptPound from "./filled/ReceiptPound"
-import ReceiptRupee from "./filled/ReceiptRupee"
-import ReceiptYen from "./filled/ReceiptYen"
-import ReceiptYuan from "./filled/ReceiptYuan"
-import ReportAnalytics from "./filled/ReportAnalytics"
-import ReportMoney from "./filled/ReportMoney"
-import Rosette from "./filled/Rosette"
-import RosetteDiscount from "./filled/RosetteDiscount"
-import RosetteDiscountCheck from "./filled/RosetteDiscountCheck"
-import Salad from "./filled/Salad"
-import Satellite from "./filled/Satellite"
-import School from "./filled/School"
-import Seedling from "./filled/Seedling"
-import Send from "./filled/Send"
-import Settings from "./filled/Settings"
-import Shield from "./filled/Shield"
-import ShieldCheck from "./filled/ShieldCheck"
-import ShieldLock from "./filled/ShieldLock"
-import Shirt from "./filled/Shirt"
-import ShoppingCart from "./filled/ShoppingCart"
-import Soup from "./filled/Soup"
-import Sparkles from "./filled/Sparkles"
-import Sparkles2 from "./filled/Sparkles2"
-import Speedboat from "./filled/Speedboat"
-import SquareAsterisk from "./filled/SquareAsterisk"
-import Stack from "./filled/Stack"
-import Star from "./filled/Star"
-import SteeringWheel from "./filled/SteeringWheel"
-import Sun from "./filled/Sun"
-import Sunglasses from "./filled/Sunglasses"
-import Sunrise from "./filled/Sunrise"
-import Sunset from "./filled/Sunset"
-import Table from "./filled/Table"
-import Tag from "./filled/Tag"
-import Tags from "./filled/Tags"
-import ThumbDown from "./filled/ThumbDown"
-import ThumbUp from "./filled/ThumbUp"
-import Ticket from "./filled/Ticket"
-import TimelineEvent from "./filled/TimelineEvent"
-import ToolsKitchen2 from "./filled/ToolsKitchen2"
-import Train from "./filled/Train"
-import Trash from "./filled/Trash"
-import Triangle from "./filled/Triangle"
-import Trolley from "./filled/Trolley"
-import Trophy from "./filled/Trophy"
-import Truck from "./filled/Truck"
-import Umbrella from "./filled/Umbrella"
-import User from "./filled/User"
-import Video from "./filled/Video"
-import Woman from "./filled/Woman"
-import World from "./filled/World"
-import Writing from "./filled/Writing"
-import WritingSign from "./filled/WritingSign"
-import ZoomMoney from "./filled/ZoomMoney"
-// Outline icons
-import Activity from "./outline/Activity"
-import AddressBook from "./outline/AddressBook"
-import Affiliate from "./outline/Affiliate"
-import AlertSquareRounded from "./outline/AlertSquareRounded"
-import Anchor from "./outline/Anchor"
-import ArchiveOutline from "./outline/Archive"
-import ArchiveOff from "./outline/ArchiveOff"
-import ArrowDown from "./outline/ArrowDown"
-import ArrowDownCircleOutline from "./outline/ArrowDownCircle"
-import ArrowDownLeft from "./outline/ArrowDownLeft"
-import ArrowNarrowDown from "./outline/ArrowNarrowDown"
-import ArrowNarrowLeft from "./outline/ArrowNarrowLeft"
-import ArrowNarrowRight from "./outline/ArrowNarrowRight"
-import ArrowNarrowUp from "./outline/ArrowNarrowUp"
-import ArrowsDiff from "./outline/ArrowsDiff"
-import ArrowsMoveVertical from "./outline/ArrowsMoveVertical"
-import ArrowsRightLeft from "./outline/ArrowsRightLeft"
-import ArrowsTransferUpDown from "./outline/ArrowsTransferUpDown"
-import ArrowsUpDown from "./outline/ArrowsUpDown"
-import ArrowUp from "./outline/ArrowUp"
-import ArrowUpCircleOutline from "./outline/ArrowUpCircle"
-import ArrowUpRight from "./outline/ArrowUpRight"
-import Asterisk from "./outline/Asterisk"
-import BasketOutline from "./outline/Basket"
-import BellOutline from "./outline/Bell"
-import BoldOutline from "./outline/Bold"
-import Brush from "./outline/Brush"
-import Building from "./outline/Building"
-import BuildingBank from "./outline/BuildingBank"
-import CalendarOutline from "./outline/Calendar"
-import CalendarCog from "./outline/CalendarCog"
-import CalendarRepeat from "./outline/CalendarRepeat"
-import CameraOutline from "./outline/Camera"
-import CaretDown from "./outline/CaretDown"
-import CaretUp from "./outline/CaretUp"
-import CashBanknoteOutline from "./outline/CashBanknote"
-import CashBanknotePlus from "./outline/CashBanknotePlus"
-import Category from "./outline/Category"
-import Category2 from "./outline/Category2"
-import CategoryPlus from "./outline/CategoryPlus"
-import ChartBar from "./outline/ChartBar"
-import ChartHistogram from "./outline/ChartHistogram"
-import ChartPieOutline from "./outline/ChartPie"
-import CheckOutline from "./outline/Check"
-import Checks from "./outline/Checks"
-import ChevronDown from "./outline/ChevronDown"
-import ChevronLeft from "./outline/ChevronLeft"
-import ChevronRight from "./outline/ChevronRight"
-import ChevronsDown from "./outline/ChevronsDown"
-import ChevronsUp from "./outline/ChevronsUp"
-import ChevronUp from "./outline/ChevronUp"
-import CircleOutline from "./outline/Circle"
-import CircleDotOutline from "./outline/CircleDot"
-import CirclesOutline from "./outline/Circles"
-import ClipboardOutline from "./outline/Clipboard"
-import ClockOutline from "./outline/Clock"
-import ClockBolt from "./outline/ClockBolt"
-import Coffee from "./outline/Coffee"
-import Coins from "./outline/Coins"
-import ColorSwatch from "./outline/ColorSwatch"
-import CopyOutline from "./outline/Copy"
-import CreditCardOutline from "./outline/CreditCard"
-import Currency from "./outline/Currency"
-import CurrencyDollar from "./outline/CurrencyDollar"
-import DatabaseOutline from "./outline/Database"
-import DatabaseExport from "./outline/DatabaseExport"
-import DatabaseImport from "./outline/DatabaseImport"
-import DeviceMobileOff from "./outline/DeviceMobileOff"
-import DeviceMobileVibration from "./outline/DeviceMobileVibration"
-import Dice from "./outline/Dice"
-import Divide from "./outline/Divide"
-import DownloadOutline from "./outline/Download"
-import Equal from "./outline/Equal"
-import Eraser from "./outline/Eraser"
-import EyeOff from "./outline/EyeOff"
-import FileOutline from "./outline/File"
-import FilesOutline from "./outline/Files"
-import FileTypeCsv from "./outline/FileTypeCsv"
-import FileTypeJpg from "./outline/FileTypeJpg"
-import FileTypePdf from "./outline/FileTypePdf"
-import FileX from "./outline/FileX"
-import FileZip from "./outline/FileZip"
-import Filter2 from "./outline/Filter2"
-import Filter2Search from "./outline/Filter2Search"
-import Filter2X from "./outline/Filter2X"
-import FilterOff from "./outline/FilterOff"
-import Fingerprint from "./outline/Fingerprint"
-import FingerprintScan from "./outline/FingerprintScan"
-import FirstAidKit from "./outline/FirstAidKit"
-import GraphOutline from "./outline/Graph"
-import GripHorizontal from "./outline/GripHorizontal"
-import HandSanitizer from "./outline/HandSanitizer"
-import Hash from "./outline/Hash"
-import HeartHandshake from "./outline/HeartHandshake"
-import HistoryToggle from "./outline/HistoryToggle"
-import HomeCog from "./outline/HomeCog"
-import HomeDollar from "./outline/HomeDollar"
-import HomeShare from "./outline/HomeShare"
-import InfoCircleOutline from "./outline/InfoCircle"
-import ItalicOutline from "./outline/Italic"
-import Language from "./outline/Language"
-import LibraryPhoto from "./outline/LibraryPhoto"
-import ListOutline from "./outline/List"
-import ListCheckOutline from "./outline/ListCheck"
-import ListDetailsOutline from "./outline/ListDetails"
-import ListNumbersOutline from "./outline/ListNumbers"
-import LockOutline from "./outline/Lock"
-import LockOpen from "./outline/LockOpen"
-import MapOutline from "./outline/Map"
-import MapPinOutline from "./outline/MapPin"
-import MathSymbols from "./outline/MathSymbols"
-import Minus from "./outline/Minus"
-import MoonStars from "./outline/MoonStars"
-import Movie from "./outline/Movie"
-import PageBreak from "./outline/PageBreak"
-import Paperclip from "./outline/Paperclip"
-import Parking from "./outline/Parking"
-import PasswordFingerprint from "./outline/PasswordFingerprint"
-import PasswordMobilePhone from "./outline/PasswordMobilePhone"
-import PawOutline from "./outline/Paw"
-import PencilOutline from "./outline/Pencil"
-import Percentage from "./outline/Percentage"
-import Perfume from "./outline/Perfume"
-import PhotoOutline from "./outline/Photo"
-import PigMoney from "./outline/PigMoney"
-import PingPong from "./outline/PingPong"
-import Plant from "./outline/Plant"
-import PlaylistX from "./outline/PlaylistX"
-import Plug from "./outline/Plug"
-import PlusOutline from "./outline/Plus"
-import PlusMinus from "./outline/PlusMinus"
-import PuzzleOutline from "./outline/Puzzle"
-import QuestionMark from "./outline/QuestionMark"
-import Receipt from "./outline/Receipt"
-import ReceiptRefund from "./outline/ReceiptRefund"
-import Refresh from "./outline/Refresh"
-import Repeat from "./outline/Repeat"
-import Restore from "./outline/Restore"
-import Scale from "./outline/Scale"
-import Search from "./outline/Search"
-import SettingsOutline from "./outline/Settings"
-import Share from "./outline/Share"
-import ShieldCheckered from "./outline/ShieldCheckered"
-import ShieldExclamation from "./outline/ShieldExclamation"
-import ShoppingCartOutline from "./outline/ShoppingCart"
-import Snowflake from "./outline/Snowflake"
-import Square from "./outline/Square"
-import SquareCheck from "./outline/SquareCheck"
-import StarOutline from "./outline/Star"
-import SwitchHorizontal from "./outline/SwitchHorizontal"
-import TagOutline from "./outline/Tag"
-import TagPlus from "./outline/TagPlus"
-import TagsOutline from "./outline/Tags"
-import Target from "./outline/Target"
-import Tool from "./outline/Tool"
-import ToolsKitchen3 from "./outline/ToolsKitchen3"
-import Transfer from "./outline/Transfer"
-import TrashOutline from "./outline/Trash"
-import TrashOff from "./outline/TrashOff"
-import TrendingDown from "./outline/TrendingDown"
-import TrendingUp from "./outline/TrendingUp"
-import UserOutline from "./outline/User"
-import UserPlus from "./outline/UserPlus"
-import UserQuestion from "./outline/UserQuestion"
-import Users from "./outline/Users"
-import VideoOutline from "./outline/Video"
-import Wallet from "./outline/Wallet"
-import Wand from "./outline/Wand"
-import WorldMap from "./outline/WorldMap"
-import WorldPin from "./outline/WorldPin"
-import X from "./outline/X"
-
-// Entries are getters so each icon module is only required the first time it
-// is used (Metro inlineRequires defers the import to that access) instead of
-// evaluating every icon at startup.
+// Entries are getters that call require, so an icon module is evaluated the first
+// time it is used. A top-level import would be required as soon as the map loads.
 const ICON_MAP = {
   // UI & Navigation
   get "arrow-down-left-outline"() {
-    return ArrowDownLeft
+    return require("./outline/ArrowDownLeft").default
   },
   get "arrow-narrow-left-outline"() {
-    return ArrowNarrowLeft
+    return require("./outline/ArrowNarrowLeft").default
   },
   get "arrow-narrow-right-outline"() {
-    return ArrowNarrowRight
+    return require("./outline/ArrowNarrowRight").default
   },
   get "arrow-up-right-outline"() {
-    return ArrowUpRight
+    return require("./outline/ArrowUpRight").default
   },
   get "arrow-narrow-up-outline"() {
-    return ArrowNarrowUp
+    return require("./outline/ArrowNarrowUp").default
   },
   get "arrow-narrow-down-outline"() {
-    return ArrowNarrowDown
+    return require("./outline/ArrowNarrowDown").default
   },
   get "arrow-down-outline"() {
-    return ArrowDown
+    return require("./outline/ArrowDown").default
   },
   get "arrow-up-outline"() {
-    return ArrowUp
+    return require("./outline/ArrowUp").default
   },
   get "arrow-up-circle"() {
-    return ArrowUpCircle
+    return require("./filled/ArrowUpCircle").default
   },
   get "arrow-down-circle"() {
-    return ArrowDownCircle
+    return require("./filled/ArrowDownCircle").default
   },
   get "arrows-transfer-up-down-outline"() {
-    return ArrowsTransferUpDown
+    return require("./outline/ArrowsTransferUpDown").default
   },
   get "chevron-down-outline"() {
-    return ChevronDown
+    return require("./outline/ChevronDown").default
   },
   get "chevron-up-outline"() {
-    return ChevronUp
+    return require("./outline/ChevronUp").default
   },
   get "chevron-left-outline"() {
-    return ChevronLeft
+    return require("./outline/ChevronLeft").default
   },
   get "chevron-right-outline"() {
-    return ChevronRight
+    return require("./outline/ChevronRight").default
   },
   get "chevrons-down-outline"() {
-    return ChevronsDown
+    return require("./outline/ChevronsDown").default
   },
   get "chevrons-up-outline"() {
-    return ChevronsUp
+    return require("./outline/ChevronsUp").default
   },
   get "transfer-outline"() {
-    return Transfer
+    return require("./outline/Transfer").default
   },
   get "search-outline"() {
-    return Search
+    return require("./outline/Search").default
   },
 
   get "arrows-up-down-outline"() {
-    return ArrowsUpDown
+    return require("./outline/ArrowsUpDown").default
   },
   get "arrows-right-left-outline"() {
-    return ArrowsRightLeft
+    return require("./outline/ArrowsRightLeft").default
   },
 
   get eye() {
-    return Eye
+    return require("./filled/Eye").default
   },
   get "eye-off-outline"() {
-    return EyeOff
+    return require("./outline/EyeOff").default
   },
 
   // Status & Alerts
   get "alert-triangle"() {
-    return AlertTriangle
+    return require("./filled/AlertTriangle").default
   },
   get "alert-circle"() {
-    return AlertCircle
+    return require("./filled/AlertCircle").default
   },
   get check() {
-    return Check
+    return require("./filled/Check").default
   },
   get "checks-outline"() {
-    return Checks
+    return require("./outline/Checks").default
   },
   get "info-circle"() {
-    return InfoCircle
+    return require("./filled/InfoCircle").default
   },
   get "shield-exclamation-outline"() {
-    return ShieldExclamation
+    return require("./outline/ShieldExclamation").default
   },
 
   // Shapes & Layout
   get circle() {
-    return Circle
+    return require("./filled/Circle").default
   },
   get "circle-dot"() {
-    return CircleDot
+    return require("./filled/CircleDot").default
   },
   get "square-outline"() {
-    return Square
+    return require("./outline/Square").default
   },
   get "square-check-outline"() {
-    return SquareCheck
+    return require("./outline/SquareCheck").default
   },
   get "category-outline"() {
-    return Category
+    return require("./outline/Category").default
   },
   get "category-2-outline"() {
-    return Category2
+    return require("./outline/Category2").default
   },
   get "category-plus-outline"() {
-    return CategoryPlus
+    return require("./outline/CategoryPlus").default
   },
   get triangle() {
-    return Triangle
+    return require("./filled/Triangle").default
   },
   get "chart-bar-outline"() {
-    return ChartBar
+    return require("./outline/ChartBar").default
   },
   get "chart-area-line"() {
-    return ChartAreaLine
+    return require("./filled/ChartAreaLine").default
   },
   get "chart-pie"() {
-    return ChartPie
+    return require("./filled/ChartPie").default
   },
   get "chart-dots"() {
-    return ChartDots
+    return require("./filled/ChartDots").default
   },
   get "chart-histogram-outline"() {
-    return ChartHistogram
+    return require("./outline/ChartHistogram").default
   },
   get "page-break-outline"() {
-    return PageBreak
+    return require("./outline/PageBreak").default
   },
   get "list-details"() {
-    return ListDetails
+    return require("./filled/ListDetails").default
   },
 
   // Food & Drink
   get pizza() {
-    return Pizza
+    return require("./filled/Pizza").default
   },
   get headphones() {
-    return Headphones
+    return require("./filled/Headphones").default
   },
   get "coffee-outline"() {
-    return Coffee
+    return require("./outline/Coffee").default
   },
   get flask() {
-    return Flask
+    return require("./filled/Flask").default
   },
   get droplet() {
-    return Droplet
+    return require("./filled/Droplet").default
   },
 
   // Media & Visual
   get camera() {
-    return Camera
+    return require("./filled/Camera").default
   },
   get photo() {
-    return Photo
+    return require("./filled/Photo").default
   },
   get "library-photo-outline"() {
-    return LibraryPhoto
+    return require("./outline/LibraryPhoto").default
   },
 
   // File types
   get file() {
-    return File
+    return require("./filled/File").default
   },
   get "file-x-outline"() {
-    return FileX
+    return require("./outline/FileX").default
   },
   get files() {
-    return Files
+    return require("./filled/Files").default
   },
   get "file-description"() {
-    return FileDescription
+    return require("./filled/FileDescription").default
   },
   get "file-type-jpg-outline"() {
-    return FileTypeJpg
+    return require("./outline/FileTypeJpg").default
   },
   get video() {
-    return Video
+    return require("./filled/Video").default
   },
   get "file-analytics"() {
-    return FileAnalytics
+    return require("./filled/FileAnalytics").default
   },
   get presentation() {
-    return Presentation
+    return require("./filled/Presentation").default
   },
   get palette() {
-    return Palette
+    return require("./filled/Palette").default
   },
   get "color-swatch-outline"() {
-    return ColorSwatch
+    return require("./outline/ColorSwatch").default
   },
   get "file-zip-outline"() {
-    return FileZip
+    return require("./outline/FileZip").default
   },
   get "file-type-pdf-outline"() {
-    return FileTypePdf
+    return require("./outline/FileTypePdf").default
   },
   get "file-type-csv-outline"() {
-    return FileTypeCsv
+    return require("./outline/FileTypeCsv").default
   },
 
   // Text & Editing
   get clipboard() {
-    return Clipboard
+    return require("./filled/Clipboard").default
   },
   get pencil() {
-    return Pencil
+    return require("./filled/Pencil").default
   },
   get "eraser-outline"() {
-    return Eraser
+    return require("./outline/Eraser").default
   },
   get puzzle() {
-    return Puzzle
+    return require("./filled/Puzzle").default
   },
   get "paperclip-outline"() {
-    return Paperclip
+    return require("./outline/Paperclip").default
   },
   get "language-outline"() {
-    return Language
+    return require("./outline/Language").default
   },
 
   // Math & Calculator
   get calculator() {
-    return Calculator
+    return require("./filled/Calculator").default
   },
   get plus() {
-    return Plus
+    return require("./filled/Plus").default
   },
   get "minus-outline"() {
-    return Minus
+    return require("./outline/Minus").default
   },
   get "percentage-outline"() {
-    return Percentage
+    return require("./outline/Percentage").default
   },
   get "divide-outline"() {
-    return Divide
+    return require("./outline/Divide").default
   },
   get "equal-outline"() {
-    return Equal
+    return require("./outline/Equal").default
   },
   get "plus-minus-outline"() {
-    return PlusMinus
+    return require("./outline/PlusMinus").default
   },
   get "circle-plus"() {
-    return CirclePlus
+    return require("./filled/CirclePlus").default
   },
 
   // Finance & Commerce
   get briefcase() {
-    return Briefcase
+    return require("./filled/Briefcase").default
   },
   get "wallet-outline"() {
-    return Wallet
+    return require("./outline/Wallet").default
   },
   get "credit-card"() {
-    return CreditCard
+    return require("./filled/CreditCard").default
   },
   get "currency-dollar-outline"() {
-    return CurrencyDollar
+    return require("./outline/CurrencyDollar").default
   },
   get "currency-outline"() {
-    return Currency
+    return require("./outline/Currency").default
   },
   get "cash-banknote"() {
-    return CashBanknote
+    return require("./filled/CashBanknote").default
   },
   get "pig-money-outline"() {
-    return PigMoney
+    return require("./outline/PigMoney").default
   },
   get pig() {
-    return Pig
+    return require("./filled/Pig").default
   },
   get tag() {
-    return Tag
+    return require("./filled/Tag").default
   },
   get tags() {
-    return Tags
+    return require("./filled/Tags").default
   },
   get "tag-plus-outline"() {
-    return TagPlus
+    return require("./outline/TagPlus").default
   },
   get "coin-pound"() {
-    return CoinPound
+    return require("./filled/CoinPound").default
   },
   get "cart-outline"() {
-    return ShoppingCartOutline
+    return require("./outline/ShoppingCart").default
   },
   get "shopping-cart"() {
-    return ShoppingCart
+    return require("./filled/ShoppingCart").default
   },
   get gift() {
-    return Gift
+    return require("./filled/Gift").default
   },
   get basket() {
-    return Basket
+    return require("./filled/Basket").default
   },
   get "cash-banknote-plus-outline"() {
-    return CashBanknotePlus
+    return require("./outline/CashBanknotePlus").default
   },
   get "building-bank-outline"() {
-    return BuildingBank
+    return require("./outline/BuildingBank").default
   },
 
   // Devices & System
   get "plug-outline"() {
-    return Plug
+    return require("./outline/Plug").default
   },
   get "database-outline"() {
-    return DatabaseOutline
+    return require("./outline/Database").default
   },
   get database() {
-    return Database
+    return require("./filled/Database").default
   },
   get "database-export-outline"() {
-    return DatabaseExport
+    return require("./outline/DatabaseExport").default
   },
   get "database-import-outline"() {
-    return DatabaseImport
+    return require("./outline/DatabaseImport").default
   },
   get dialpad() {
-    return Dialpad
+    return require("./filled/Dialpad").default
   },
   get "device-desktop"() {
-    return DeviceDesktop
+    return require("./filled/DeviceDesktop").default
   },
   get settings() {
-    return Settings
+    return require("./filled/Settings").default
   },
   get "device-mobile-vibration-outline"() {
-    return DeviceMobileVibration
+    return require("./outline/DeviceMobileVibration").default
   },
   get "device-mobile-off-outline"() {
-    return DeviceMobileOff
+    return require("./outline/DeviceMobileOff").default
   },
   get "device-mobile"() {
-    return DeviceMobile
+    return require("./filled/DeviceMobile").default
   },
   get "refresh-outline"() {
-    return Refresh
+    return require("./outline/Refresh").default
   },
   get "restore-outline"() {
-    return Restore
+    return require("./outline/Restore").default
   },
 
   // Security
   get lock() {
-    return Lock
+    return require("./filled/Lock").default
   },
   get "lock-open-outline"() {
-    return LockOpen
+    return require("./outline/LockOpen").default
   },
   get "fingerprint-outline"() {
-    return Fingerprint
+    return require("./outline/Fingerprint").default
   },
   get "fingerprint-scan"() {
-    return FingerprintScan
+    return require("./outline/FingerprintScan").default
   },
   get "password-fingerprint"() {
-    return PasswordFingerprint
+    return require("./outline/PasswordFingerprint").default
   },
   get "password-mobile-phone-outline"() {
-    return PasswordMobilePhone
+    return require("./outline/PasswordMobilePhone").default
   },
 
   // People & Social
   get "home-cog-outline"() {
-    return HomeCog
+    return require("./outline/HomeCog").default
   },
   get "home-dollar-outline"() {
-    return HomeDollar
+    return require("./outline/HomeDollar").default
   },
   get "perfume-outline"() {
-    return Perfume
+    return require("./outline/Perfume").default
   },
   get "ping-pong-outline"() {
-    return PingPong
+    return require("./outline/PingPong").default
   },
   get "hand-sanitizer-outline"() {
-    return HandSanitizer
+    return require("./outline/HandSanitizer").default
   },
   get "heart-handshake-outline"() {
-    return HeartHandshake
+    return require("./outline/HeartHandshake").default
   },
   get heart() {
-    return Heart
+    return require("./filled/Heart").default
   },
   get "activity-outline"() {
-    return Activity
+    return require("./outline/Activity").default
   },
   get "device-heart-monitor"() {
-    return DeviceHeartMonitor
+    return require("./filled/DeviceHeartMonitor").default
   },
   get user() {
-    return User
+    return require("./filled/User").default
   },
   get "user-outline"() {
-    return UserOutline
+    return require("./outline/User").default
   },
   get "user-plus-outline"() {
-    return UserPlus
+    return require("./outline/UserPlus").default
   },
   get "user-question-outline"() {
-    return UserQuestion
+    return require("./outline/UserQuestion").default
   },
   get "users-outline"() {
-    return Users
+    return require("./outline/Users").default
   },
 
   // Places
   get "map-pin"() {
-    return MapPin
+    return require("./filled/MapPin").default
   },
   get "world-pin-outline"() {
-    return WorldPin
+    return require("./outline/WorldPin").default
   },
   get "current-location"() {
-    return CurrentLocation
+    return require("./filled/CurrentLocation").default
   },
   get "building-outline"() {
-    return Building
+    return require("./outline/Building").default
   },
   get "building-bridge-2"() {
-    return BuildingBridge2
+    return require("./filled/BuildingBridge2").default
   },
   get school() {
-    return School
+    return require("./filled/School").default
   },
   get car() {
-    return Car
+    return require("./filled/Car").default
   },
   get "map-outline"() {
-    return MapOutline
+    return require("./outline/Map").default
   },
   get "world-map-outline"() {
-    return WorldMap
+    return require("./outline/WorldMap").default
   },
 
   // Misc
   get backspace() {
-    return Backspace
+    return require("./filled/Backspace").default
   },
   get bell() {
-    return Bell
+    return require("./filled/Bell").default
   },
   get trash() {
-    return Trash
+    return require("./filled/Trash").default
   },
   get "target-outline"() {
-    return Target
+    return require("./outline/Target").default
   },
   get clock() {
-    return Clock
+    return require("./filled/Clock").default
   },
   get "clock-bolt-outline"() {
-    return ClockBolt
+    return require("./outline/ClockBolt").default
   },
   get calendar() {
-    return Calendar
+    return require("./filled/Calendar").default
   },
   get "calendar-repeat-outline"() {
-    return CalendarRepeat
+    return require("./outline/CalendarRepeat").default
   },
   get "calendar-event"() {
-    return CalendarEvent
+    return require("./filled/CalendarEvent").default
   },
   get "calendar-week"() {
-    return CalendarWeek
+    return require("./filled/CalendarWeek").default
   },
   get "calendar-month"() {
-    return CalendarMonth
+    return require("./filled/CalendarMonth").default
   },
   get "clock-hour-4"() {
-    return ClockHour4
+    return require("./filled/ClockHour4").default
   },
   get "anchor-outline"() {
-    return Anchor
+    return require("./outline/Anchor").default
   },
   get archive() {
-    return Archive
+    return require("./filled/Archive").default
   },
   get "archive-off-outline"() {
-    return ArchiveOff
+    return require("./outline/ArchiveOff").default
   },
   get star() {
-    return Star
+    return require("./filled/Star").default
   },
   get "trending-up-outline"() {
-    return TrendingUp
+    return require("./outline/TrendingUp").default
   },
   get "trending-down-outline"() {
-    return TrendingDown
+    return require("./outline/TrendingDown").default
   },
   get filter() {
-    return Filter
+    return require("./filled/Filter").default
   },
   get "filter-off-outline"() {
-    return FilterOff
+    return require("./outline/FilterOff").default
   },
   get "filter-2-outline"() {
-    return Filter2
+    return require("./outline/Filter2").default
   },
   get "filter-2-x-outline"() {
-    return Filter2X
+    return require("./outline/Filter2X").default
   },
   get "filter-2-search-outline"() {
-    return Filter2Search
+    return require("./outline/Filter2Search").default
   },
 
   get "external-link"() {
-    return ExternalLink
+    return require("./filled/ExternalLink").default
   },
   get "asterisk-outline"() {
-    return Asterisk
+    return require("./outline/Asterisk").default
   },
   get "square-asterisk"() {
-    return SquareAsterisk
+    return require("./filled/SquareAsterisk").default
   },
   get adjustments() {
-    return Adjustments
+    return require("./filled/Adjustments").default
   },
   get circles() {
-    return Circles
+    return require("./filled/Circles").default
   },
   get "trash-off-outline"() {
-    return TrashOff
+    return require("./outline/TrashOff").default
   },
   get "repeat-outline"() {
-    return Repeat
+    return require("./outline/Repeat").default
   },
   get "playlist-x-outline"() {
-    return PlaylistX
+    return require("./outline/PlaylistX").default
   },
   get "affiliate-outline"() {
-    return Affiliate
+    return require("./outline/Affiliate").default
   },
   get "hash-outline"() {
-    return Hash
+    return require("./outline/Hash").default
   },
   get "grip-horizontal-outline"() {
-    return GripHorizontal
+    return require("./outline/GripHorizontal").default
   },
   get "question-mark-outline"() {
-    return QuestionMark
+    return require("./outline/QuestionMark").default
   },
   get "arrow-move-vertical-outline"() {
-    return ArrowsMoveVertical
+    return require("./outline/ArrowsMoveVertical").default
   },
   get "alert-square-rounded-outline"() {
-    return AlertSquareRounded
+    return require("./outline/AlertSquareRounded").default
   },
   get "address-book-outline"() {
-    return AddressBook
+    return require("./outline/AddressBook").default
   },
   get "switch-horizontal-outline"() {
-    return SwitchHorizontal
+    return require("./outline/SwitchHorizontal").default
   },
   get "arrows-diff-outline"() {
-    return ArrowsDiff
+    return require("./outline/ArrowsDiff").default
   },
   get "home-share-outline"() {
-    return HomeShare
+    return require("./outline/HomeShare").default
   },
   get "share-outline"() {
-    return Share
+    return require("./outline/Share").default
   },
   get "scale-outline"() {
-    return Scale
+    return require("./outline/Scale").default
   },
   get "caret-down-outline"() {
-    return CaretDown
+    return require("./outline/CaretDown").default
   },
   get "caret-up-outline"() {
-    return CaretUp
+    return require("./outline/CaretUp").default
   },
   get "history-toggle-outline"() {
-    return HistoryToggle
+    return require("./outline/HistoryToggle").default
   },
   get copy() {
-    return Copy
+    return require("./filled/Copy").default
   },
   get "receipt-outline"() {
-    return Receipt
+    return require("./outline/Receipt").default
   },
 
   // Social & Brands
   get "brand-paypal"() {
-    return BrandPaypal
+    return require("./filled/BrandPaypal").default
   },
   get "brand-stripe"() {
-    return BrandStripe
+    return require("./filled/BrandStripe").default
   },
   get "brand-whatsapp"() {
-    return BrandWhatsapp
+    return require("./filled/BrandWhatsapp").default
   },
   get "brand-facebook"() {
-    return BrandFacebook
+    return require("./filled/BrandFacebook").default
   },
   get "brand-instagram"() {
-    return BrandInstagram
+    return require("./filled/BrandInstagram").default
   },
   get "brand-twitter"() {
-    return BrandTwitter
+    return require("./filled/BrandTwitter").default
   },
   get "brand-youtube"() {
-    return BrandYoutube
+    return require("./filled/BrandYoutube").default
   },
   get "brand-spotify"() {
-    return BrandSpotify
+    return require("./filled/BrandSpotify").default
   },
   get "brand-linkedin"() {
-    return BrandLinkedin
+    return require("./filled/BrandLinkedin").default
   },
   get "brand-google"() {
-    return BrandGoogle
+    return require("./filled/BrandGoogle").default
   },
   get "brand-apple"() {
-    return BrandApple
+    return require("./filled/BrandApple").default
   },
 
   // Food & Drink
   get beer() {
-    return Beer
+    return require("./filled/Beer").default
   },
   get bowl() {
-    return Bowl
+    return require("./filled/Bowl").default
   },
   get "bowl-spoon"() {
-    return BowlSpoon
+    return require("./filled/BowlSpoon").default
   },
   get "bowl-chopsticks"() {
-    return BowlChopsticks
+    return require("./filled/BowlChopsticks").default
   },
   get bread() {
-    return Bread
+    return require("./filled/Bread").default
   },
   get mug() {
-    return Mug
+    return require("./filled/Mug").default
   },
   get milk() {
-    return Milk
+    return require("./filled/Milk").default
   },
   get egg() {
-    return Egg
+    return require("./filled/Egg").default
   },
   get "egg-fried"() {
-    return EggFried
+    return require("./filled/EggFried").default
   },
   get salad() {
-    return Salad
+    return require("./filled/Salad").default
   },
   get soup() {
-    return Soup
+    return require("./filled/Soup").default
   },
   get "chef-hat"() {
-    return ChefHat
+    return require("./filled/ChefHat").default
   },
   get "tools-kitchen-2"() {
-    return ToolsKitchen2
+    return require("./filled/ToolsKitchen2").default
   },
   get dumpling() {
-    return Dumpling
+    return require("./filled/Dumpling").default
   },
   get bottle() {
-    return Bottle
+    return require("./filled/Bottle").default
   },
   get cookie() {
-    return Cookie
+    return require("./filled/Cookie").default
   },
   get cherry() {
-    return Cherry
+    return require("./filled/Cherry").default
   },
   get apple() {
-    return Apple
+    return require("./filled/Apple").default
   },
   get melon() {
-    return Melon
+    return require("./filled/Melon").default
   },
   get glass() {
-    return Glass
+    return require("./filled/Glass").default
   },
   get "glass-full"() {
-    return GlassFull
+    return require("./filled/GlassFull").default
   },
 
   // Health & Medical
   get pill() {
-    return Pill
+    return require("./filled/Pill").default
   },
   get "medical-cross"() {
-    return MedicalCross
+    return require("./filled/MedicalCross").default
   },
   get bandage() {
-    return Bandage
+    return require("./filled/Bandage").default
   },
   get "face-mask"() {
-    return FaceMask
+    return require("./filled/FaceMask").default
   },
   get nurse() {
-    return Nurse
+    return require("./filled/Nurse").default
   },
   get lungs() {
-    return Lungs
+    return require("./filled/Lungs").default
   },
   get "hospital-circle"() {
-    return HospitalCircle
+    return require("./filled/HospitalCircle").default
   },
   get microscope() {
-    return Microscope
+    return require("./filled/Microscope").default
   },
   get "device-watch"() {
-    return DeviceWatch
+    return require("./filled/DeviceWatch").default
   },
 
   // Home & Living
   get bed() {
-    return Bed
+    return require("./filled/Bed").default
   },
   get "bed-flat"() {
-    return BedFlat
+    return require("./filled/BedFlat").default
   },
   get bath() {
-    return Bath
+    return require("./filled/Bath").default
   },
   get home() {
-    return Home
+    return require("./filled/Home").default
   },
   get "home-2"() {
-    return Home2
+    return require("./filled/Home2").default
   },
   get flower() {
-    return Flower
+    return require("./filled/Flower").default
   },
   get leaf() {
-    return Leaf
+    return require("./filled/Leaf").default
   },
   get seedling() {
-    return Seedling
+    return require("./filled/Seedling").default
   },
   get candle() {
-    return Candle
+    return require("./filled/Candle").default
   },
   get blender() {
-    return Blender
+    return require("./filled/Blender").default
   },
   get microwave() {
-    return Microwave
+    return require("./filled/Microwave").default
   },
   get "garden-cart"() {
-    return GardenCart
+    return require("./filled/GardenCart").default
   },
   get elevator() {
-    return Elevator
+    return require("./filled/Elevator").default
   },
 
   // Travel & Transport
   get plane() {
-    return Plane
+    return require("./filled/Plane").default
   },
   get "plane-arrival"() {
-    return PlaneArrival
+    return require("./filled/PlaneArrival").default
   },
   get "plane-departure"() {
-    return PlaneDeparture
+    return require("./filled/PlaneDeparture").default
   },
   get bus() {
-    return Bus
+    return require("./filled/Bus").default
   },
   get train() {
-    return Train
+    return require("./filled/Train").default
   },
   get truck() {
-    return Truck
+    return require("./filled/Truck").default
   },
   get ferry() {
-    return Ferry
+    return require("./filled/Ferry").default
   },
   get motorbike() {
-    return Motorbike
+    return require("./filled/Motorbike").default
   },
   get bike() {
-    return Bike
+    return require("./filled/Bike").default
   },
   get compass() {
-    return Compass
+    return require("./filled/Compass").default
   },
   get "gas-station"() {
-    return GasStation
+    return require("./filled/GasStation").default
   },
   get "steering-wheel"() {
-    return SteeringWheel
+    return require("./filled/SteeringWheel").default
   },
   get caravan() {
-    return Caravan
+    return require("./filled/Caravan").default
   },
   get "car-suv"() {
-    return CarSuv
+    return require("./filled/CarSuv").default
   },
   get "car-4wd"() {
-    return Car4Wd
+    return require("./filled/Car4Wd").default
   },
   get speedboat() {
-    return Speedboat
+    return require("./filled/Speedboat").default
   },
 
   // Entertainment & Leisure
   get binoculars() {
-    return Binoculars
+    return require("./filled/Binoculars").default
   },
   get "dice-outline"() {
-    return Dice
+    return require("./outline/Dice").default
   },
   get "wand-outline"() {
-    return Wand
+    return require("./outline/Wand").default
   },
   get headset() {
-    return Headset
+    return require("./filled/Headset").default
   },
   get ticket() {
-    return Ticket
+    return require("./filled/Ticket").default
   },
   get trophy() {
-    return Trophy
+    return require("./filled/Trophy").default
   },
   get award() {
-    return Award
+    return require("./filled/Award").default
   },
   get golf() {
-    return Golf
+    return require("./filled/Golf").default
   },
   get barbell() {
-    return Barbell
+    return require("./filled/Barbell").default
   },
   get sparkles() {
-    return Sparkles
+    return require("./filled/Sparkles").default
   },
   get "sparkles-2"() {
-    return Sparkles2
+    return require("./filled/Sparkles2").default
   },
   get microphone() {
-    return Microphone
+    return require("./filled/Microphone").default
   },
   get "player-play"() {
-    return PlayerPlay
+    return require("./filled/PlayerPlay").default
   },
   get "player-pause"() {
-    return PlayerPause
+    return require("./filled/PlayerPause").default
   },
   get playlist() {
-    return Playlist
+    return require("./filled/Playlist").default
   },
   get "device-tv"() {
-    return DeviceTv
+    return require("./filled/DeviceTv").default
   },
   get "device-gamepad"() {
-    return DeviceGamepad
+    return require("./filled/DeviceGamepad").default
   },
   get "ball-bowling"() {
-    return BallBowling
+    return require("./filled/BallBowling").default
   },
 
   // Finance extras
   get "receipt-dollar"() {
-    return ReceiptDollar
+    return require("./filled/ReceiptDollar").default
   },
   get "receipt-euro"() {
-    return ReceiptEuro
+    return require("./filled/ReceiptEuro").default
   },
   get "receipt-pound"() {
-    return ReceiptPound
+    return require("./filled/ReceiptPound").default
   },
   get "receipt-rupee"() {
-    return ReceiptRupee
+    return require("./filled/ReceiptRupee").default
   },
   get "receipt-yen"() {
-    return ReceiptYen
+    return require("./filled/ReceiptYen").default
   },
   get "receipt-yuan"() {
-    return ReceiptYuan
+    return require("./filled/ReceiptYuan").default
   },
   get "report-money"() {
-    return ReportMoney
+    return require("./filled/ReportMoney").default
   },
   get "report-analytics"() {
-    return ReportAnalytics
+    return require("./filled/ReportAnalytics").default
   },
   get discount() {
-    return Discount
+    return require("./filled/Discount").default
   },
   get "rosette-discount"() {
-    return RosetteDiscount
+    return require("./filled/RosetteDiscount").default
   },
   get "rosette-discount-check"() {
-    return RosetteDiscountCheck
+    return require("./filled/RosetteDiscountCheck").default
   },
   get "zoom-money"() {
-    return ZoomMoney
+    return require("./filled/ZoomMoney").default
   },
   get "coin-bitcoin"() {
-    return CoinBitcoin
+    return require("./filled/CoinBitcoin").default
   },
   get "coin-euro"() {
-    return CoinEuro
+    return require("./filled/CoinEuro").default
   },
   get "coin-rupee"() {
-    return CoinRupee
+    return require("./filled/CoinRupee").default
   },
   get "coin-yen"() {
-    return CoinYen
+    return require("./filled/CoinYen").default
   },
   get "coin-yuan"() {
-    return CoinYuan
+    return require("./filled/CoinYuan").default
   },
   get coin() {
-    return Coin
+    return require("./filled/Coin").default
   },
   get "coins-outline"() {
-    return Coins
+    return require("./outline/Coins").default
   },
   get "file-invoice"() {
-    return FileInvoice
+    return require("./filled/FileInvoice").default
   },
   get "file-dollar"() {
-    return FileDollar
+    return require("./filled/FileDollar").default
   },
   get exchange() {
-    return Exchange
+    return require("./filled/Exchange").default
   },
   get "math-symbols-outline"() {
-    return MathSymbols
+    return require("./outline/MathSymbols").default
   },
 
   // Communication
   get phone() {
-    return Phone
+    return require("./filled/Phone").default
   },
   get "phone-call"() {
-    return PhoneCall
+    return require("./filled/PhoneCall").default
   },
   get mail() {
-    return Mail
+    return require("./filled/Mail").default
   },
   get "mail-opened"() {
-    return MailOpened
+    return require("./filled/MailOpened").default
   },
   get message() {
-    return Message
+    return require("./filled/Message").default
   },
   get "message-2"() {
-    return Message2
+    return require("./filled/Message2").default
   },
   get "message-circle"() {
-    return MessageCircle
+    return require("./filled/MessageCircle").default
   },
   get "message-report"() {
-    return MessageReport
+    return require("./filled/MessageReport").default
   },
   get "message-chatbot"() {
-    return MessageChatbot
+    return require("./filled/MessageChatbot").default
   },
   get send() {
-    return Send
+    return require("./filled/Send").default
   },
   get messages() {
-    return Messages
+    return require("./filled/Messages").default
   },
 
   // Work & Education
   get book() {
-    return Book
+    return require("./filled/Book").default
   },
   get bookmark() {
-    return Bookmark
+    return require("./filled/Bookmark").default
   },
   get bookmarks() {
-    return Bookmarks
+    return require("./filled/Bookmarks").default
   },
   get flag() {
-    return Flag
+    return require("./filled/Flag").default
   },
   get "flag-2"() {
-    return Flag2
+    return require("./filled/Flag2").default
   },
   get dashboard() {
-    return Dashboard
+    return require("./filled/Dashboard").default
   },
   get crown() {
-    return Crown
+    return require("./filled/Crown").default
   },
   get id() {
-    return Id
+    return require("./filled/Id").default
   },
   get writing() {
-    return Writing
+    return require("./filled/Writing").default
   },
   get "writing-sign"() {
-    return WritingSign
+    return require("./filled/WritingSign").default
   },
   get keyboard() {
-    return Keyboard
+    return require("./filled/Keyboard").default
   },
   get "briefcase-2"() {
-    return Briefcase2
+    return require("./filled/Briefcase2").default
   },
   get library() {
-    return Library
+    return require("./filled/Library").default
   },
   get "library-plus"() {
-    return LibraryPlus
+    return require("./filled/LibraryPlus").default
   },
 
   // Clothing & Fashion
   get paint() {
-    return Paint
+    return require("./filled/Paint").default
   },
   get shirt() {
-    return Shirt
+    return require("./filled/Shirt").default
   },
   get "hanger-2"() {
-    return Hanger2
+    return require("./filled/Hanger2").default
   },
   get sunglasses() {
-    return Sunglasses
+    return require("./filled/Sunglasses").default
   },
   get umbrella() {
-    return Umbrella
+    return require("./filled/Umbrella").default
   },
   get diamond() {
-    return Diamond
+    return require("./filled/Diamond").default
   },
 
   // Nature & Weather
   get "snowflake-outline"() {
-    return Snowflake
+    return require("./outline/Snowflake").default
   },
   get "plant-outline"() {
-    return Plant
+    return require("./outline/Plant").default
   },
   get "brush-outline"() {
-    return Brush
+    return require("./outline/Brush").default
   },
   get sun() {
-    return Sun
+    return require("./filled/Sun").default
   },
   get moon() {
-    return Moon
+    return require("./filled/Moon").default
   },
   get "moon-stars-outline"() {
-    return MoonStars
+    return require("./outline/MoonStars").default
   },
   get mountain() {
-    return Mountain
+    return require("./filled/Mountain").default
   },
   get flame() {
-    return Flame
+    return require("./filled/Flame").default
   },
   get cloud() {
-    return Cloud
+    return require("./filled/Cloud").default
   },
   get sunrise() {
-    return Sunrise
+    return require("./filled/Sunrise").default
   },
   get sunset() {
-    return Sunset
+    return require("./filled/Sunset").default
   },
   get campfire() {
-    return Campfire
+    return require("./filled/Campfire").default
   },
   get cactus() {
-    return Cactus
+    return require("./filled/Cactus").default
   },
   get bolt() {
-    return Bolt
+    return require("./filled/Bolt").default
   },
   get mushroom() {
-    return Mushroom
+    return require("./filled/Mushroom").default
   },
 
   // Security & Identity
   get key() {
-    return Key
+    return require("./filled/Key").default
   },
   get "shield-check"() {
-    return ShieldCheck
+    return require("./filled/ShieldCheck").default
   },
   get "shield-lock"() {
-    return ShieldLock
+    return require("./filled/ShieldLock").default
   },
   get shield() {
-    return Shield
+    return require("./filled/Shield").default
   },
   get "shield-checkered-outline"() {
-    return ShieldCheckered
+    return require("./outline/ShieldCheckered").default
   },
 
   // People & Family
   get "mood-happy"() {
-    return MoodHappy
+    return require("./filled/MoodHappy").default
   },
   get "baby-carriage"() {
-    return BabyCarriage
+    return require("./filled/BabyCarriage").default
   },
   get man() {
-    return Man
+    return require("./filled/Man").default
   },
   get woman() {
-    return Woman
+    return require("./filled/Woman").default
   },
   get paw() {
-    return Paw
+    return require("./filled/Paw").default
   },
   get "paw-print-outline"() {
-    return PawOutline
+    return require("./outline/Paw").default
   },
   get lifebuoy() {
-    return Lifebuoy
+    return require("./filled/Lifebuoy").default
   },
   get "thumb-up"() {
-    return ThumbUp
+    return require("./filled/ThumbUp").default
   },
   get "thumb-down"() {
-    return ThumbDown
+    return require("./filled/ThumbDown").default
   },
 
   // Tech & Devices extras
   get download() {
-    return Download
+    return require("./filled/Download").default
   },
   get link() {
-    return Link
+    return require("./filled/Link").default
   },
   get globe() {
-    return Globe
+    return require("./filled/Globe").default
   },
   get world() {
-    return World
+    return require("./filled/World").default
   },
   get satellite() {
-    return Satellite
+    return require("./filled/Satellite").default
   },
   get "cloud-computing"() {
-    return CloudComputing
+    return require("./filled/CloudComputing").default
   },
   get "device-tablet"() {
-    return DeviceTablet
+    return require("./filled/DeviceTablet").default
   },
   get "device-speaker"() {
-    return DeviceSpeaker
+    return require("./filled/DeviceSpeaker").default
   },
 
   // Analytics extras
   get analyze() {
-    return Analyze
+    return require("./filled/Analyze").default
   },
   get graph() {
-    return Graph
+    return require("./filled/Graph").default
   },
   get "chart-candle"() {
-    return ChartCandle
+    return require("./filled/ChartCandle").default
   },
   get "chart-funnel"() {
-    return ChartFunnel
+    return require("./filled/ChartFunnel").default
   },
   get "chart-area"() {
-    return ChartArea
+    return require("./filled/ChartArea").default
   },
   get "chart-donut"() {
-    return ChartDonut
+    return require("./filled/ChartDonut").default
   },
   get "chart-bubble"() {
-    return ChartBubble
+    return require("./filled/ChartBubble").default
   },
   get "presentation-analytics"() {
-    return PresentationAnalytics
+    return require("./filled/PresentationAnalytics").default
   },
 
   // Time & Alerts extras
   get hourglass() {
-    return Hourglass
+    return require("./filled/Hourglass").default
   },
   get alarm() {
-    return Alarm
+    return require("./filled/Alarm").default
   },
   get "alarm-plus"() {
-    return AlarmPlus
+    return require("./filled/AlarmPlus").default
   },
   get "alarm-minus"() {
-    return AlarmMinus
+    return require("./filled/AlarmMinus").default
   },
   get "bell-ringing"() {
-    return BellRinging
+    return require("./filled/BellRinging").default
   },
   get "bell-plus"() {
-    return BellPlus
+    return require("./filled/BellPlus").default
   },
   get "bell-minus"() {
-    return BellMinus
+    return require("./filled/BellMinus").default
   },
   get "bell-x"() {
-    return BellX
+    return require("./filled/BellX").default
   },
 
   // Location & Navigation extras
   get pin() {
-    return Pin
+    return require("./filled/Pin").default
   },
   get pinned() {
-    return Pinned
+    return require("./filled/Pinned").default
   },
   get navigation() {
-    return Navigation
+    return require("./filled/Navigation").default
   },
 
   // Shopping & Celebration
   get "christmas-tree"() {
-    return ChristmasTree
+    return require("./filled/ChristmasTree").default
   },
   get trolley() {
-    return Trolley
+    return require("./filled/Trolley").default
   },
   get "gift-card"() {
-    return GiftCard
+    return require("./filled/GiftCard").default
   },
   get rosette() {
-    return Rosette
+    return require("./filled/Rosette").default
   },
   get confetti() {
-    return Confetti
+    return require("./filled/Confetti").default
   },
   get balloon() {
-    return Balloon
+    return require("./filled/Balloon").default
   },
   get pennant() {
-    return Pennant
+    return require("./filled/Pennant").default
   },
   get "pennant-2"() {
-    return Pennant2
+    return require("./filled/Pennant2").default
   },
 
   // Misc
   get quote() {
-    return Quote
+    return require("./filled/Quote").default
   },
   get table() {
-    return Table
+    return require("./filled/Table").default
   },
   get stack() {
-    return Stack
+    return require("./filled/Stack").default
   },
   get "timeline-event"() {
-    return TimelineEvent
+    return require("./filled/TimelineEvent").default
   },
   get bulb() {
-    return Bulb
+    return require("./filled/Bulb").default
   },
   get "atom-2"() {
-    return Atom2
+    return require("./filled/Atom2").default
   },
   get magnet() {
-    return Magnet
+    return require("./filled/Magnet").default
   },
   get "file-text"() {
-    return FileText
+    return require("./filled/FileText").default
   },
 
   // Outline chrome variants (navigation, settings, preferences)
   get "bell-outline"() {
-    return BellOutline
+    return require("./outline/Bell").default
   },
   get "calendar-outline"() {
-    return CalendarOutline
+    return require("./outline/Calendar").default
   },
   get "calendar-cog"() {
-    return CalendarCog
+    return require("./outline/CalendarCog").default
   },
   get "credit-card-outline"() {
-    return CreditCardOutline
+    return require("./outline/CreditCard").default
   },
   get "archive-outline"() {
-    return ArchiveOutline
+    return require("./outline/Archive").default
   },
   get "camera-outline"() {
-    return CameraOutline
+    return require("./outline/Camera").default
   },
   get "circle-dot-outline"() {
-    return CircleDotOutline
+    return require("./outline/CircleDot").default
   },
   get "clipboard-outline"() {
-    return ClipboardOutline
+    return require("./outline/Clipboard").default
   },
   get "copy-outline"() {
-    return CopyOutline
+    return require("./outline/Copy").default
   },
   get "files-outline"() {
-    return FilesOutline
+    return require("./outline/Files").default
   },
   get "tag-outline"() {
-    return TagOutline
+    return require("./outline/Tag").default
   },
   get "x-outline"() {
-    return X
+    return require("./outline/X").default
   },
   get "file-outline"() {
-    return FileOutline
+    return require("./outline/File").default
   },
   get "basket-outline"() {
-    return BasketOutline
+    return require("./outline/Basket").default
   },
   get "cash-banknote-outline"() {
-    return CashBanknoteOutline
+    return require("./outline/CashBanknote").default
   },
   get "download-outline"() {
-    return DownloadOutline
+    return require("./outline/Download").default
   },
   get "lock-outline"() {
-    return LockOutline
+    return require("./outline/Lock").default
   },
   get "pencil-outline"() {
-    return PencilOutline
+    return require("./outline/Pencil").default
   },
   get "star-outline"() {
-    return StarOutline
+    return require("./outline/Star").default
   },
   get "check-outline"() {
-    return CheckOutline
+    return require("./outline/Check").default
   },
   get "info-circle-outline"() {
-    return InfoCircleOutline
+    return require("./outline/InfoCircle").default
   },
   get "arrow-up-circle-outline"() {
-    return ArrowUpCircleOutline
+    return require("./outline/ArrowUpCircle").default
   },
   get "arrow-down-circle-outline"() {
-    return ArrowDownCircleOutline
+    return require("./outline/ArrowDownCircle").default
   },
   get "photo-outline"() {
-    return PhotoOutline
+    return require("./outline/Photo").default
   },
   get "video-outline"() {
-    return VideoOutline
+    return require("./outline/Video").default
   },
   get "chart-pie-outline"() {
-    return ChartPieOutline
+    return require("./outline/ChartPie").default
   },
   get "circle-outline"() {
-    return CircleOutline
+    return require("./outline/Circle").default
   },
   get "circles-outline"() {
-    return CirclesOutline
+    return require("./outline/Circles").default
   },
   get "clock-outline"() {
-    return ClockOutline
+    return require("./outline/Clock").default
   },
   get "graph-outline"() {
-    return GraphOutline
+    return require("./outline/Graph").default
   },
   get "list-details-outline"() {
-    return ListDetailsOutline
+    return require("./outline/ListDetails").default
   },
   get "bold-outline"() {
-    return BoldOutline
+    return require("./outline/Bold").default
   },
   get "italic-outline"() {
-    return ItalicOutline
+    return require("./outline/Italic").default
   },
   get "list-outline"() {
-    return ListOutline
+    return require("./outline/List").default
   },
   get "list-check-outline"() {
-    return ListCheckOutline
+    return require("./outline/ListCheck").default
   },
   get "list-numbers-outline"() {
-    return ListNumbersOutline
+    return require("./outline/ListNumbers").default
   },
   get "map-pin-outline"() {
-    return MapPinOutline
+    return require("./outline/MapPin").default
   },
   get "plus-outline"() {
-    return PlusOutline
+    return require("./outline/Plus").default
   },
   get "puzzle-outline"() {
-    return PuzzleOutline
+    return require("./outline/Puzzle").default
   },
   get "settings-outline"() {
-    return SettingsOutline
+    return require("./outline/Settings").default
   },
   get "tags-outline"() {
-    return TagsOutline
+    return require("./outline/Tags").default
   },
   get "trash-outline"() {
-    return TrashOutline
+    return require("./outline/Trash").default
   },
   get "receipt-refund-outline"() {
-    return ReceiptRefund
+    return require("./outline/ReceiptRefund").default
   },
   get "device-gamepad-2"() {
-    return DeviceGamepad2
+    return require("./filled/DeviceGamepad2").default
   },
   get "first-aid-kit-outline"() {
-    return FirstAidKit
+    return require("./outline/FirstAidKit").default
   },
   get "movie-outline"() {
-    return Movie
+    return require("./outline/Movie").default
   },
   get "parking-outline"() {
-    return Parking
+    return require("./outline/Parking").default
   },
   get "tool-outline"() {
-    return Tool
+    return require("./outline/Tool").default
   },
   get "tools-kitchen-3-outline"() {
-    return ToolsKitchen3
+    return require("./outline/ToolsKitchen3").default
   },
 } as const satisfies Record<string, FC<SvgProps>>
 

@@ -16,6 +16,7 @@
 │   │   │       ├── transfer-rate.test.ts
 │   │   │       └── with-primary-account.test.ts
 │   │   ├── date-range-presets.test.ts
+│   │   ├── icon-map.test.ts
 │   │   └── transaction-form-payload.test.ts
 │   ├── constants/
 │   │   ├── category-presets.test.ts
