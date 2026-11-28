@@ -175,8 +175,7 @@
 ├── metro/
 │   └── zod-locales.js
 ├── plugins/
-│   ├── with-android-release-signing.mts
-│   └── with-sqlite-source-build.mts
+│   └── with-android-release-signing.mts
 ├── scripts/
 │   ├── checks/
 │   │   ├── verify-migration-0001.mts

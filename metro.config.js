@@ -15,6 +15,14 @@ config.transformer.getTransformOptions = async () => ({
 const zodLocaleIndex = /zod[\\/]v4[\\/]locales[\\/]index\.c?js$/
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // A 970 KB font the router uses for Material Symbols icons, which the app does
+  // not use. Remove this before using `SymbolView` or native tab `md` icons.
+  if (
+    platform === "android" &&
+    moduleName === "@expo-google-fonts/material-symbols/400Regular"
+  ) {
+    return { type: "empty" }
+  }
   // It ships an ESM and a CommonJS build. Give `require` callers the ESM one too,
   // or both are bundled.
   const requestContext =
