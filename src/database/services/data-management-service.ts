@@ -28,6 +28,7 @@ import {
 } from "~/database/backup/import-marker"
 import { upgradeBackupData } from "~/database/backup/upgrade-backup-data"
 import { drizzleDb } from "~/database/drizzle/db"
+import { withoutChangeEvents } from "~/database/drizzle/use-live-query"
 import { runInTransaction } from "~/database/transaction"
 import type { RowTransaction, RowTransactionItem } from "~/database/types/rows"
 import {
@@ -547,10 +548,12 @@ export async function recoverInterruptedImport(): Promise<boolean> {
 
   // A snapshot written by an older app version holds data at its schema.
   upgradeBackupData(snapshot.meta.schemaVersion, snapshot.data)
-  await resetDatabaseForBackupImport()
-  await runInTransaction("recover.insert", (db) => {
-    insertBackupData(db, snapshot.data)
-    writeImportMarker(db, 0)
+  await withoutChangeEvents(async () => {
+    await resetDatabaseForBackupImport()
+    await runInTransaction("recover.insert", (db) => {
+      insertBackupData(db, snapshot.data)
+      writeImportMarker(db, 0)
+    })
   })
   // Delete only after confirmed success
   await deleteSqliteSnapshot()
@@ -710,33 +713,35 @@ export async function importBackup(
 
     // 4️⃣ Transaction A: wipe all rows
     // 5️⃣ Transaction B: insert backup data
-    try {
-      await resetDatabaseForBackupImport()
-      await runInTransaction("import.insert", (db) => {
-        insertBackupData(db, data)
-        // Commits with the data: recovery uses it to know this import finished.
-        writeImportMarker(db, importMarker)
-      })
-      // Import succeeded — snapshot no longer needed
-      await deleteSqliteSnapshot()
-    } catch (importError) {
-      // Attempt JS-layer restore from pre-import snapshot
+    await withoutChangeEvents(async () => {
       try {
         await resetDatabaseForBackupImport()
-        await runInTransaction("restore.insert", (db) => {
-          insertBackupData(db, snapshot.data)
-          writeImportMarker(db, 0)
+        await runInTransaction("import.insert", (db) => {
+          insertBackupData(db, data)
+          // Commits with the data: recovery uses it to know this import finished.
+          writeImportMarker(db, importMarker)
         })
-        // Restore succeeded — snapshot no longer needed
+        // Import succeeded — snapshot no longer needed
         await deleteSqliteSnapshot()
-      } catch {
-        // Restore also failed — leave snapshot on disk for next-launch recovery
-        throw new Error(
-          `Import failed and automatic restore failed: ${importError instanceof Error ? importError.message : String(importError)}. Please re-import from your last exported backup file.`,
-        )
+      } catch (importError) {
+        // Attempt JS-layer restore from pre-import snapshot
+        try {
+          await resetDatabaseForBackupImport()
+          await runInTransaction("restore.insert", (db) => {
+            insertBackupData(db, snapshot.data)
+            writeImportMarker(db, 0)
+          })
+          // Restore succeeded — snapshot no longer needed
+          await deleteSqliteSnapshot()
+        } catch {
+          // Restore also failed — leave snapshot on disk for next-launch recovery
+          throw new Error(
+            `Import failed and automatic restore failed: ${importError instanceof Error ? importError.message : String(importError)}. Please re-import from your last exported backup file.`,
+          )
+        }
+        throw importError
       }
-      throw importError
-    }
+    })
 
     const counts: Record<string, number> = {}
     for (const [table, rows] of Object.entries(data)) {

@@ -27,14 +27,15 @@
 │   │   │   ├── backup-settings.test.ts
 │   │   │   └── post-import-repairs.test.ts
 │   │   ├── drizzle/
-│   │   │   └── read-models/
-│   │   │       ├── budget-spend-query.test.ts
-│   │   │       ├── query-plans.test.ts
-│   │   │       ├── recent-items.test.ts
-│   │   │       ├── stats-data.test.ts
-│   │   │       ├── stats-extras-data.test.ts
-│   │   │       ├── transaction-row-reuse.test.ts
-│   │   │       └── trash-by-deletion-date.test.ts
+│   │   │   ├── read-models/
+│   │   │   │   ├── budget-spend-query.test.ts
+│   │   │   │   ├── query-plans.test.ts
+│   │   │   │   ├── recent-items.test.ts
+│   │   │   │   ├── stats-data.test.ts
+│   │   │   │   ├── stats-extras-data.test.ts
+│   │   │   │   ├── transaction-row-reuse.test.ts
+│   │   │   │   └── trash-by-deletion-date.test.ts
+│   │   │   └── without-change-events.test.ts
 │   │   ├── migrations/
 │   │   │   └── rescale-low-price-crypto.test.ts
 │   │   ├── services/
