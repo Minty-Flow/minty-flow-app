@@ -62,6 +62,64 @@ const SHEET_CHROME = 48
 /** Longest a sheet waits for the keyboard to report that it has closed. */
 const KEYBOARD_CLOSE_TIMEOUT_MS = 400
 
+type SheetBodyProps = Pick<
+  BottomSheetProps,
+  "children" | "snapPoints" | "contentPadding" | "scrollable" | "heightFraction"
+>
+
+/** The open sheet's content. Only it follows the keyboard, not closed sheets. */
+function SheetBody({
+  children,
+  snapPoints,
+  contentPadding,
+  scrollable,
+  heightFraction,
+}: SheetBodyProps) {
+  const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const keyboardHeight = useKeyboardState((state) => state.height)
+  // The sheet sizes to its content, so there is no fixed height. Only when the
+  // content outgrows the space left does it scroll inside this cap. The cap
+  // shrinks with the keyboard, so an input near the bottom is never hidden
+  // under it. `heightFraction` is the opt-in for a sheet that must be tall.
+  const maxHeight =
+    height - insets.top - insets.bottom - SHEET_CHROME - keyboardHeight
+
+  if (heightFraction) {
+    return (
+      <View
+        style={[
+          { height: Math.min(height * heightFraction, maxHeight) },
+          resolvePadding(contentPadding),
+        ]}
+      >
+        {children}
+      </View>
+    )
+  }
+  if (scrollable) {
+    return (
+      <ScrollView
+        style={{ maxHeight }}
+        contentContainerStyle={resolvePadding(contentPadding)}
+        bounces={false}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    )
+  }
+  return (
+    <View
+      style={[snapPoints ? { flex: 1 } : null, resolvePadding(contentPadding)]}
+    >
+      {children}
+    </View>
+  )
+}
+
 /**
  * Project-wide native bottom sheet: Material ModalBottomSheet on Android, SwiftUI
  * sheet on iOS (via `@expo/ui/community/bottom-sheet`, which hosts React Native
@@ -89,15 +147,6 @@ export function BottomSheet({
   heightFraction,
 }: BottomSheetProps) {
   const { theme } = useUnistyles()
-  const { height } = useWindowDimensions()
-  const insets = useSafeAreaInsets()
-  const keyboardHeight = useKeyboardState((state) => state.height)
-  // The sheet sizes to its content, so there is no fixed height. Only when the
-  // content outgrows the space left does it scroll inside this cap. The cap
-  // shrinks with the keyboard, so an input near the bottom is never hidden
-  // under it. `heightFraction` is the opt-in for a sheet that must be tall.
-  const maxHeight =
-    height - insets.top - insets.bottom - SHEET_CHROME - keyboardHeight
   const sheetRef = useRef<BottomSheetMethods>(null)
   const retainedChildren = useRef<ReactNode>(children)
   if (isPresented) retainedChildren.current = children
@@ -139,36 +188,16 @@ export function BottomSheet({
       backgroundStyle={{ backgroundColor: theme.colors.surface }}
       onDismiss={handleDismiss}
     >
-      {heightFraction ? (
-        <View
-          style={[
-            { height: Math.min(height * heightFraction, maxHeight) },
-            resolvePadding(contentPadding),
-          ]}
+      {open ? (
+        <SheetBody
+          snapPoints={snapPoints}
+          contentPadding={contentPadding}
+          scrollable={scrollable}
+          heightFraction={heightFraction}
         >
           {content}
-        </View>
-      ) : scrollable ? (
-        <ScrollView
-          style={{ maxHeight }}
-          contentContainerStyle={resolvePadding(contentPadding)}
-          bounces={false}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {content}
-        </ScrollView>
-      ) : (
-        <View
-          style={[
-            snapPoints ? { flex: 1 } : null,
-            resolvePadding(contentPadding),
-          ]}
-        >
-          {content}
-        </View>
-      )}
+        </SheetBody>
+      ) : null}
     </NativeBottomSheet>
   )
 }
