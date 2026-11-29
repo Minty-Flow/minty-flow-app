@@ -1,5 +1,6 @@
 import { and, count, eq, inArray, isNotNull, or, sql } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import { drizzleDb } from "~/database/drizzle/db"
 import {
   accounts,
@@ -193,6 +194,10 @@ export class AccountHasLoansError extends Error {
 }
 
 export async function destroyAccount(id: string): Promise<void> {
+  await withoutChangeEvents(() => destroyAccountRows(id))
+}
+
+async function destroyAccountRows(id: string): Promise<void> {
   const now = new Date().toISOString()
   const files = new Set<string>()
 

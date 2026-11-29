@@ -1,8 +1,10 @@
 import { startOfDay } from "date-fns/startOfDay"
 import { subDays } from "date-fns/subDays"
-import { and, sql as drizzleSql, eq, lt, or } from "drizzle-orm"
+import { and, sql as drizzleSql, eq, lt, or, type SQL } from "drizzle-orm"
 
 import { getTrashRetentionDays } from "~/constants/trash-retention"
+import { withoutChangeEvents } from "~/database/change-events"
+import { drizzleDb } from "~/database/drizzle/db"
 import {
   accounts,
   transactions,
@@ -160,14 +162,16 @@ function destroyTransactionIfPresent(
 export async function destroyAllDeletedTransactions(): Promise<void> {
   // Select inside the write transaction: a restore queued after the read would
   // otherwise be hard-deleted.
-  await destroyingTransactions("trash.destroyAll", (db, files) => {
-    const deleted = db
-      .select(txSelection)
-      .from(transactions)
-      .where(eq(transactions.isDeleted, 1))
-      .all()
-    for (const tx of deleted) destroyTransactionIfPresent(db, tx.id, files)
-  })
+  await withoutChangeEvents(() =>
+    destroyingTransactions("trash.destroyAll", (db, files) => {
+      const deleted = db
+        .select(txSelection)
+        .from(transactions)
+        .where(eq(transactions.isDeleted, 1))
+        .all()
+      for (const tx of deleted) destroyTransactionIfPresent(db, tx.id, files)
+    }),
+  )
 }
 
 export async function autoPurgeTrash(retentionValue: string): Promise<void> {
@@ -175,22 +179,29 @@ export async function autoPurgeTrash(retentionValue: string): Promise<void> {
   if (days === null) return
 
   const cutoff = startOfDay(subDays(new Date(), days)).toISOString()
+  const isExpired = and(
+    eq(transactions.isDeleted, 1),
+    lt(transactions.deletedAt, cutoff),
+  )
+  // Most launches have nothing due; pausing would re-run every live query.
+  const anyExpired = drizzleDb
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(isExpired)
+    .limit(1)
+    .get()
+  if (!anyExpired) return
 
+  await withoutChangeEvents(() => purgeExpired(isExpired))
+}
+
+async function purgeExpired(isExpired: SQL | undefined): Promise<void> {
   let toPurge: RowTransaction[] = []
 
   try {
     await destroyingTransactions("trash.autoPurge", (db, files) => {
       // Read inside the transaction so a concurrent restore is not purged.
-      toPurge = db
-        .select(txSelection)
-        .from(transactions)
-        .where(
-          and(
-            eq(transactions.isDeleted, 1),
-            lt(transactions.deletedAt, cutoff),
-          ),
-        )
-        .all()
+      toPurge = db.select(txSelection).from(transactions).where(isExpired).all()
       for (const tx of toPurge) destroyTransactionIfPresent(db, tx.id, files)
     })
     return

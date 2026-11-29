@@ -3,6 +3,7 @@ import { type AnySQLiteSelect, SQLiteTable } from "drizzle-orm/sqlite-core"
 import { addDatabaseChangeListener } from "expo-sqlite"
 import { useEffect, useState } from "react"
 
+import { registerChangeEventPause } from "../change-events"
 import { isTransactionOpen } from "../transaction"
 import { createChangeBatcher } from "../utils/change-batcher"
 
@@ -31,25 +32,16 @@ export function watchTables(tables: string[], run: () => void): () => void {
   return batcher.watch(tables, run)
 }
 
-/**
- * Runs a bulk write with the native listener removed, then re-runs every live
- * query. On Android each changed row otherwise queues an event that holds a JNI
- * global reference until the JS thread is free, and the app aborts at 51,200.
- */
-export async function withoutChangeEvents<T>(
-  write: () => Promise<T>,
-): Promise<T> {
+registerChangeEventPause(() => {
   pauses++
   listener?.remove()
   listener = null
-  try {
-    return await write()
-  } finally {
+  return () => {
     pauses--
     listen()
     batcher.notifyAll()
   }
-}
+})
 
 /**
  * Drizzle's `useLiveQuery`, batched: a committed write re-runs each affected
