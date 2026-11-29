@@ -106,7 +106,6 @@ export function TransactionForm(props: TransactionFormProps) {
         keyboardInset={footerHeight}
         contentContainerStyle={transactionFormStyles.content}
         scrollViewProps={{
-          keyboardShouldPersistTaps: "handled",
           showsVerticalScrollIndicator: false,
         }}
       >

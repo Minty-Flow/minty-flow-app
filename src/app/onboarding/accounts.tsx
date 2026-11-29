@@ -106,6 +106,8 @@ export default function OnboardingAccountsScreen() {
     <View style={styles.container}>
       <ScrollView
         style={styles.scroll}
+        // Lets the currency sheet's results take the first tap.
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
