@@ -27,8 +27,8 @@ import {
   writeImportMarker,
 } from "~/database/backup/import-marker"
 import { upgradeBackupData } from "~/database/backup/upgrade-backup-data"
+import { withoutChangeEvents } from "~/database/change-events"
 import { drizzleDb } from "~/database/drizzle/db"
-import { withoutChangeEvents } from "~/database/drizzle/use-live-query"
 import { runInTransaction } from "~/database/transaction"
 import type { RowTransaction, RowTransactionItem } from "~/database/types/rows"
 import {

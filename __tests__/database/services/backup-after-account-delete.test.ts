@@ -11,9 +11,6 @@ vi.mock("~/database/drizzle/db", async () => {
   const { createTestDb } = await import("@tests/helpers/create-test-db")
   return { drizzleDb: await createTestDb() }
 })
-vi.mock("~/database/drizzle/use-live-query", () => ({
-  withoutChangeEvents: (write: () => Promise<unknown>) => write(),
-}))
 vi.mock("expo-document-picker", () => ({}))
 vi.mock("expo-file-system", () => ({
   Directory: class {},

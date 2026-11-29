@@ -44,6 +44,7 @@
 │   │   │   ├── balance-service.test.ts
 │   │   │   ├── budget-category-delete.test.ts
 │   │   │   ├── budget-period-bounds.test.ts
+│   │   │   ├── bulk-delete-change-events.test.ts
 │   │   │   ├── category-delete.test.ts
 │   │   │   ├── category-move.test.ts
 │   │   │   ├── color-clear.test.ts
@@ -660,6 +661,7 @@
 │   │   │   ├── recurring-template-refs.ts
 │   │   │   ├── result-cache.ts
 │   │   │   └── reuse-rows.ts
+│   │   ├── change-events.ts
 │   │   ├── commit-events.ts
 │   │   ├── db.ts
 │   │   ├── pending-migrations.ts

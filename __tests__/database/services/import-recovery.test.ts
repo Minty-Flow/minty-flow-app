@@ -22,9 +22,6 @@ vi.mock("~/stores/portable-settings", () => ({
   profileImageForExport: () => null,
 }))
 vi.mock("expo-crypto", () => ({ randomUUID: () => "uuid" }))
-vi.mock("~/database/drizzle/use-live-query", () => ({
-  withoutChangeEvents: (write: () => Promise<unknown>) => write(),
-}))
 vi.mock("expo-document-picker", () => ({}))
 vi.mock("expo-file-system", () => ({
   Directory: class {},

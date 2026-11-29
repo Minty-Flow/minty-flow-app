@@ -13,10 +13,8 @@ vi.mock("expo-sqlite", () => ({
 }))
 vi.mock("~/database/transaction", () => ({ isTransactionOpen: () => false }))
 
-import {
-  watchTables,
-  withoutChangeEvents,
-} from "~/database/drizzle/use-live-query"
+import { withoutChangeEvents } from "~/database/change-events"
+import { watchTables } from "~/database/drizzle/use-live-query"
 
 const queued: Array<() => void> = []
 vi.stubGlobal("requestIdleCallback", (run: () => void) => queued.push(run))
