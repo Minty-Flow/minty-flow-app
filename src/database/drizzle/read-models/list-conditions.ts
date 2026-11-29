@@ -3,17 +3,7 @@
  * rows as the in-memory filters in `utils/transaction-list-utils`, which the
  * month screens use. A test compares the two on the same data.
  */
-import {
-  and,
-  eq,
-  inArray,
-  isNull,
-  lt,
-  notExists,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm"
+import { and, eq, inArray, lt, notExists, or, type SQL, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
 
 import type {
@@ -38,9 +28,8 @@ export interface ListScope {
   filters: TransactionListFilterState
   search: SearchState
   /**
-   * `main`: the dated list, without recurring rows and split by the pending
-   * filter. `upcoming`: pending and recurring rows. Omitted: every row the
-   * filters keep.
+   * `main`: the dated list, split by the pending filter. `upcoming`: pending
+   * rows. Omitted: every row the filters keep.
    */
   section?: "main" | "upcoming"
   /** Main list only: show one row per transfer. */
@@ -129,32 +118,22 @@ export function listConditions(
   table: TransactionsTable = transactions,
 ): SQL[] {
   const upcoming = scope.section === "upcoming"
-  // Upcoming rows are few and found by id; a leading `+` stops SQLite walking
-  // the whole range on a date index instead.
-  const indexed = (column: unknown) =>
-    upcoming ? sql`+${column}` : sql`${column}`
-  const conditions: SQL[] = [sql`${indexed(table.isDeleted)} = 0`]
-  if (from) {
-    conditions.push(sql`${indexed(table.transactionDate)} >= ${from}`)
-  }
-  if (to) conditions.push(sql`${indexed(table.transactionDate)} <= ${to}`)
+  // Upcoming rows are few: a leading `+` keeps SQLite on the pending index,
+  // instead of walking the whole range on a date index.
+  const date = upcoming
+    ? sql`+${table.transactionDate}`
+    : sql`${table.transactionDate}`
+  const conditions: SQL[] = [eq(table.isDeleted, 0)]
+  if (from) conditions.push(sql`${date} >= ${from}`)
+  if (to) conditions.push(sql`${date} <= ${to}`)
   conditions.push(...filterConditions(table, scope.filters))
   const search = searchCondition(table, scope.search)
   if (search) conditions.push(search)
 
-  if (upcoming) {
-    // Two index lookups: an `OR` would read every row. `> ''` uses the index
-    // that `IS NOT NULL` does not.
-    conditions.push(
-      sql`${table.id} IN (SELECT id FROM transactions WHERE is_pending = 1 UNION ALL SELECT id FROM transactions WHERE recurring_id > '')`,
-    )
-  }
+  if (upcoming) conditions.push(eq(table.isPending, 1))
   if (scope.section === "main") {
     const pending = scope.filters.pendingFilter === PendingOptionsEnum.PENDING
-    conditions.push(
-      isNull(table.recurringId),
-      eq(table.isPending, pending ? 1 : 0),
-    )
+    conditions.push(eq(table.isPending, pending ? 1 : 0))
     if (scope.combineTransfers) {
       // Hide the credit leg while its debit leg is in the same list.
       // The cast: an alias has the same columns under another table name.

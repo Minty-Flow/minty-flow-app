@@ -93,21 +93,14 @@ export function applyPendingFilter(
     : list.filter((r) => !r.isPending)
 }
 
-/**
- * The rows of the dated list, before grouping. Recurring rows render in the
- * Upcoming section, never here.
- */
+/** The rows of the dated list, before grouping. */
 export function mainListRows(
   list: TransactionWithRelations[],
   filterState: TransactionListFilterState,
   searchState: SearchState,
   layout: TransferLayoutType,
 ): TransactionWithRelations[] {
-  const withoutRecurring = list.filter((r) => r.recurringId == null)
-  const byPending = applyPendingFilter(
-    withoutRecurring,
-    filterState.pendingFilter,
-  )
+  const byPending = applyPendingFilter(list, filterState.pendingFilter)
   return applyTransferLayout(
     applyFiltersAndSearch(byPending, filterState, searchState),
     layout,

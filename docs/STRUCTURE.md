@@ -526,8 +526,7 @@
 │   │   │   │   ├── parts.tsx
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── upcoming-transactions-section.styles.ts
-│   │   │   │   ├── use-app-foreground.ts
-│   │   │   │   └── utils.ts
+│   │   │   │   └── use-app-foreground.ts
 │   │   │   ├── attachment-preview-modal.tsx
 │   │   │   ├── delete-recurring-sheet.tsx
 │   │   │   ├── edit-recurring-sheet.tsx
