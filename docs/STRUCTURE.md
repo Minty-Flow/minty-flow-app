@@ -30,6 +30,7 @@
 │   │   │   ├── read-models/
 │   │   │   │   ├── budget-spend-query.test.ts
 │   │   │   │   ├── list-conditions.test.ts
+│   │   │   │   ├── list-relations.test.ts
 │   │   │   │   ├── query-plans.test.ts
 │   │   │   │   ├── recent-items.test.ts
 │   │   │   │   ├── stats-data.test.ts

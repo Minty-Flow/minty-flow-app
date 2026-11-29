@@ -37,7 +37,7 @@ import {
   transactionTags,
   transfers,
 } from "../schema"
-import { useLiveQuery } from "../use-live-query"
+import { useLiveQuery, useLiveRead } from "../use-live-query"
 import {
   LIST_SCOPE_TABLES,
   type ListScope,
@@ -329,21 +329,36 @@ export function createTransactionRowReuser() {
 }
 
 /**
- * The six queries a hydrated transaction list needs, shared by the live hook
- * and the one-off loader. Tags, items and transfers are scoped to the loaded
- * transactions with a subquery (not an id list, which would hit SQLite's
- * bound-variable limit).
+ * Tags, items and transfers of exactly these transactions. The ids go in as one
+ * JSON parameter, because SQLite caps the number of parameters, and so a search
+ * runs once: for the rows, not again for each relation.
  */
+function buildRelationQueries(ids: string[]) {
+  const loaded = sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`
+  return {
+    tags: drizzleDb
+      .select(tagSelection)
+      .from(transactionTags)
+      .where(sql`${transactionTags.transactionId} IN ${loaded}`),
+    items: drizzleDb
+      .select(itemSelection)
+      .from(transactionItems)
+      .where(sql`${transactionItems.transactionId} IN ${loaded}`),
+    transfers: drizzleDb
+      .select(transferSelection)
+      .from(transfers)
+      .where(
+        or(
+          sql`${transfers.fromTransactionId} IN ${loaded}`,
+          sql`${transfers.toTransactionId} IN ${loaded}`,
+        ),
+      ),
+  }
+}
+
+/** The queries a hydrated transaction list needs. */
 export function buildTransactionQueries(filters: TransactionFilters) {
   const conditions = getConditions(filters)
-  const matching = () =>
-    drizzleDb
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(desc(transactions.transactionDate), desc(transactions.createdAt))
-      .limit(filters.limit ?? -1)
-      .offset(filters.offset ?? 0)
   return {
     rows: drizzleDb
       .select(txSelection)
@@ -354,23 +369,20 @@ export function buildTransactionQueries(filters: TransactionFilters) {
       .offset(filters.offset ?? 0),
     accounts: drizzleDb.select(accountSelection).from(accounts),
     categories: drizzleDb.select(categorySelection).from(categories),
-    tags: drizzleDb
-      .select(tagSelection)
-      .from(transactionTags)
-      .where(inArray(transactionTags.transactionId, matching())),
-    items: drizzleDb
-      .select(itemSelection)
-      .from(transactionItems)
-      .where(inArray(transactionItems.transactionId, matching())),
-    transfers: drizzleDb
-      .select(transferSelection)
-      .from(transfers)
-      .where(
-        or(
-          inArray(transfers.fromTransactionId, matching()),
-          inArray(transfers.toTransactionId, matching()),
-        ),
-      ),
+  }
+}
+
+/** The matching rows and their relations, read together so they agree. */
+function readRowsWithRelations(
+  query: ReturnType<typeof buildTransactionQueries>["rows"],
+) {
+  const rows: RowTransaction[] = query.all()
+  const related = buildRelationQueries(rows.map((row) => row.id))
+  return {
+    rows,
+    tagRows: related.tags.all(),
+    itemRows: related.items.all(),
+    transferRows: related.transfers.all(),
   }
 }
 
@@ -380,70 +392,43 @@ export function useTransactions(filters: TransactionFilters): {
 } {
   const filterHash = stableFilterHash(filters)
   const queries = buildTransactionQueries(filters)
-  const transactionsResult = useLiveQuery(
-    queries.rows,
+  const listResult = useLiveRead(
+    () => readRowsWithRelations(queries.rows),
+    // Filtering in SQL makes the rows depend on the scope's tables too.
+    filters.list
+      ? [transactions, ...LIST_SCOPE_TABLES]
+      : [transactions, transactionTags, transactionItems, transfers],
     [filterHash],
-    // Filtering in SQL makes the rows depend on these tables too.
-    filters.list ? LIST_SCOPE_TABLES : [],
   )
   const accountsResult = useLiveQuery(queries.accounts)
   const categoriesResult = useLiveQuery(queries.categories)
-  // Restores and re-dates rewrite only `transactions`, so the relation rows
-  // watch it too, or tags and transfers would go stale.
-  const tagLinksResult = useLiveQuery(
-    queries.tags,
-    [filterHash],
-    [transactions],
-  )
-  const itemsResult = useLiveQuery(queries.items, [filterHash], [transactions])
-  const transfersResult = useLiveQuery(
-    queries.transfers,
-    [filterHash],
-    [transactions],
-  )
 
   const [reuseRows] = useState(createTransactionRowReuser)
   const items = useMemo(
     () =>
       reuseRows(
         hydrateTransactionRows({
-          rows: transactionsResult.data,
+          rows: listResult.data?.rows ?? [],
           accountRows: accountsResult.data,
           categoryRows: categoriesResult.data,
-          tagRows: tagLinksResult.data,
-          itemRows: itemsResult.data,
-          transferRows: transfersResult.data,
+          tagRows: listResult.data?.tagRows ?? [],
+          itemRows: listResult.data?.itemRows ?? [],
+          transferRows: listResult.data?.transferRows ?? [],
         }),
         // Rows label dates relative to today.
         new Date().toDateString(),
       ),
-    [
-      reuseRows,
-      transactionsResult.data,
-      accountsResult.data,
-      categoriesResult.data,
-      tagLinksResult.data,
-      itemsResult.data,
-      transfersResult.data,
-    ],
+    [reuseRows, listResult.data, accountsResult.data, categoriesResult.data],
   )
 
   return {
     items,
     status:
-      (transactionsResult.error ??
-      accountsResult.error ??
-      categoriesResult.error ??
-      tagLinksResult.error ??
-      itemsResult.error ??
-      transfersResult.error)
+      (listResult.error ?? accountsResult.error ?? categoriesResult.error)
         ? "error"
-        : transactionsResult.updatedAt === undefined ||
+        : listResult.data === undefined ||
             accountsResult.updatedAt === undefined ||
-            categoriesResult.updatedAt === undefined ||
-            tagLinksResult.updatedAt === undefined ||
-            itemsResult.updatedAt === undefined ||
-            transfersResult.updatedAt === undefined
+            categoriesResult.updatedAt === undefined
           ? "loading"
           : "ready",
   }
@@ -454,12 +439,9 @@ export async function getTransactions(
 ): Promise<TransactionWithRelations[]> {
   const queries = buildTransactionQueries(filters)
   return hydrateTransactionRows({
-    rows: queries.rows.all(),
+    ...readRowsWithRelations(queries.rows),
     accountRows: queries.accounts.all(),
     categoryRows: queries.categories.all(),
-    tagRows: queries.tags.all(),
-    itemRows: queries.items.all(),
-    transferRows: queries.transfers.all(),
   })
 }
 

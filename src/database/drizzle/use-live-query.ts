@@ -84,3 +84,40 @@ export function useLiveQuery<T extends Pick<AnySQLiteSelect, "_" | "then">>(
 
   return { data, error, updatedAt } as const
 }
+
+/**
+ * {@link useLiveQuery} for a read made of several queries that must agree: all
+ * of them run together when one of `tables` changes.
+ *
+ * `data` is `undefined` until the first read, and then stays on the last one
+ * until the read for new `deps` is in.
+ */
+export function useLiveRead<T>(
+  read: () => T,
+  tables: SQLiteTable[],
+  deps: unknown[],
+) {
+  const [data, setData] = useState<T>()
+  const [error, setError] = useState<Error>()
+
+  useEffect(
+    () => {
+      const run = () => {
+        try {
+          // Read first: a state updater would run it later, outside this `try`.
+          const next = read()
+          setData(() => next)
+        } catch (failure) {
+          setError(failure as Error)
+        }
+      }
+      const stop = watchTables(tables.map(getTableName), run)
+      run()
+      return stop
+    },
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the caller's deps decide when the read changes
+    deps,
+  )
+
+  return { data, error } as const
+}
