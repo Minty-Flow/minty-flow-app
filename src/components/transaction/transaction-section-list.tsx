@@ -202,10 +202,10 @@ export function TransactionSections({
     <>
       <SectionList<TransactionWithRelations, ListSection>
         sections={sections}
-        ListHeaderComponent={header}
+        ListHeaderComponent={header ?? undefined}
         // A footer, not `ListEmptyComponent`: upcoming sections alone still
         // leave the main list empty.
-        ListFooterComponent={dateSections.length === 0 ? emptyList : null}
+        ListFooterComponent={dateSections.length === 0 ? emptyList : undefined}
         keyExtractor={keyExtractor}
         {...TRANSACTION_LIST_WINDOW}
         onEndReached={onEndReached}

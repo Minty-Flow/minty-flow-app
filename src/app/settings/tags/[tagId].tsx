@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -40,7 +40,6 @@ function EditTagScreenInner({ tagId, tag }: EditTagScreenInnerProps) {
   const { t } = useTranslation()
   const [footerHeight, setFooterHeight] = useState(0)
   const router = useRouter()
-  const navigation = useNavigation()
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const isAddMode = tagId === NewEnum.NEW || !tagId
   const {
@@ -79,7 +78,6 @@ function EditTagScreenInner({ tagId, tag }: EditTagScreenInnerProps) {
     setUnsavedSheetVisible(true)
   }
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: handleBlock,
   })

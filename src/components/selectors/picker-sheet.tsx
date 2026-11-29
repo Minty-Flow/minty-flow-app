@@ -98,7 +98,7 @@ export function PickerSheet<T>({
           data={data}
           keyExtractor={keyExtractor}
           renderItem={({ item }) => renderRow(item)}
-          ListHeaderComponent={listHeader}
+          ListHeaderComponent={listHeader ?? undefined}
           ListEmptyComponent={empty}
           // Android detaches off-screen rows by default. Keep them attached so
           // the list behaves like the ScrollView it replaced inside the sheet.

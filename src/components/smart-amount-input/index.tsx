@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Keyboard, type TextInput } from "react-native"
+import { Keyboard, type TextInputInstance } from "react-native"
 
 import { useScrollIntoView } from "~/hooks/use-scroll-into-view"
 import { currencyRegistryService } from "~/services/currency-registry"
@@ -101,7 +101,7 @@ export const SmartAmountInput = ({
   const [isEditing, setIsEditing] = useState(false)
   const [inputValue, setInputValue] = useState("")
   const [showMathToolbar, setShowMathToolbar] = useState(false)
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const { t } = useTranslation()
   // Budget/goal/loan create screens render this before a currency is
   // chosen. getMinorUnitDigits throws on an unknown/empty code — that

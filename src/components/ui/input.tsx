@@ -2,12 +2,13 @@ import { type ReactNode, type Ref, useState } from "react"
 import {
   TextInput as RNTextInput,
   type TextInputProps as RNTextInputProps,
+  type TextInputInstance,
   View,
 } from "react-native"
 import { StyleSheet } from "react-native-unistyles"
 export interface InputProps extends RNTextInputProps {
   /** Reaches the inner TextInput (React 19 passes `ref` as a prop). */
-  ref?: Ref<RNTextInput>
+  ref?: Ref<TextInputInstance>
   error?: boolean
   success?: boolean
   native?: boolean

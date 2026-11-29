@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useState } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -136,14 +136,12 @@ export function LoanModifyContent({
       setValue("accountId", value, opts)
     }
   }
-  const navigation = useNavigation()
   // Set when the bill splitter opened this form for a participant.
   const { billParticipantId } = useLocalSearchParams<{
     billParticipantId?: string
   }>()
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: () => setUnsavedSheetVisible(true),
   })

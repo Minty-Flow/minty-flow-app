@@ -69,7 +69,7 @@ export default function AllAccountsScreen() {
                 />
               ))}
             </>
-          ) : null
+          ) : undefined
         }
         showsVerticalScrollIndicator={false}
       />

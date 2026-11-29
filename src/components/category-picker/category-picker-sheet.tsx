@@ -192,7 +192,7 @@ function CategoryPickerSheetInner({
               <Text variant="default" style={styles.empty}>
                 {t("components.categoryPicker.noResults")}
               </Text>
-            ) : null
+            ) : undefined
           }
           ListFooterComponent={
             newCategoryType ? (
@@ -204,7 +204,7 @@ function CategoryPickerSheetInner({
                   {t("components.categoryPicker.newCategory")}
                 </Text>
               </ListItem>
-            ) : null
+            ) : undefined
           }
         />
 

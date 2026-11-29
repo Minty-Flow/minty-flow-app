@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useNavigation, useRouter } from "expo-router"
+import { useRouter } from "expo-router"
 import { useState } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -94,10 +94,8 @@ export function GoalModifyContent({
   const formAccountIds = useWatch({ control, name: "accountIds" })
   const formTargetAmount = useWatch({ control, name: "targetAmount" })
   const formTargetDate = useWatch({ control, name: "targetDate" })
-  const navigation = useNavigation()
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: () => setUnsavedSheetVisible(true),
   })
