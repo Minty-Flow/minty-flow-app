@@ -1,6 +1,6 @@
 import { startOfDay } from "date-fns/startOfDay"
 import { subDays } from "date-fns/subDays"
-import { and, sql as drizzleSql, eq, lt, or, type SQL } from "drizzle-orm"
+import { sql as drizzleSql, eq, inArray, lt, or, type SQL } from "drizzle-orm"
 
 import { getTrashRetentionDays } from "~/constants/trash-retention"
 import { withoutChangeEvents } from "~/database/change-events"
@@ -15,10 +15,8 @@ import {
   type Db,
   getTransferLegs,
   requireTx,
-  txSelection,
 } from "~/database/services/ledger-rows"
 import { type DbTransaction, runInTransaction } from "~/database/transaction"
-import type { RowTransaction } from "~/database/types/rows"
 import {
   attachmentFilesFromExtra,
   deleteAttachmentFiles,
@@ -159,18 +157,96 @@ function destroyTransactionIfPresent(
   if (exists) destroyTransactionInTx(db, id, files)
 }
 
+/** Ids per statement: the lowest bound-parameter limit any SQLite build has. */
+const ID_CHUNK = 999
+
+/**
+ * Destroy every transaction matching `matches`, plus the other leg of any
+ * transfer among them. It reads and deletes the set as a whole: one row at a
+ * time took minutes on a large trash.
+ */
+function destroyMatching(
+  db: DbTransaction,
+  matches: SQL,
+  files: Set<string>,
+): void {
+  const matchingIds = db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(matches)
+  const rows = db
+    .select({
+      id: transactions.id,
+      accountId: transactions.accountId,
+      amount: transactions.amount,
+      type: transactions.type,
+      subtype: transactions.subtype,
+      isDeleted: transactions.isDeleted,
+      isPending: transactions.isPending,
+      extra: transactions.extra,
+    })
+    .from(transactions)
+    .where(
+      or(
+        matches,
+        inArray(
+          transactions.id,
+          db
+            .select({ id: transfers.toTransactionId })
+            .from(transfers)
+            .where(inArray(transfers.fromTransactionId, matchingIds)),
+        ),
+        inArray(
+          transactions.id,
+          db
+            .select({ id: transfers.fromTransactionId })
+            .from(transfers)
+            .where(inArray(transfers.toTransactionId, matchingIds)),
+        ),
+      ),
+    )
+    .all()
+
+  const deltas = new Map<string, number>()
+  for (const row of rows) {
+    for (const f of attachmentFilesFromExtra(row.extra)) files.add(f)
+    // A trashed or pending row is already out of its account's balance.
+    if (row.isDeleted || row.isPending) continue
+    const delta = getBalanceDelta(
+      row.amount,
+      row.type as TransactionType,
+      row.subtype,
+    )
+    deltas.set(row.accountId, (deltas.get(row.accountId) ?? 0) + delta)
+  }
+  const now = new Date().toISOString()
+  for (const [accountId, delta] of deltas) {
+    db.update(accounts)
+      .set({
+        balance: drizzleSql`${accounts.balance} - ${delta}`,
+        updatedAt: now,
+      })
+      .where(eq(accounts.id, accountId))
+      .run()
+  }
+
+  for (let start = 0; start < rows.length; start += ID_CHUNK) {
+    const ids = rows.slice(start, start + ID_CHUNK).map((row) => row.id)
+    db.delete(transactionTags)
+      .where(inArray(transactionTags.transactionId, ids))
+      .run()
+    // Transfer links and line items go with these rows, by foreign key cascade.
+    db.delete(transactions).where(inArray(transactions.id, ids)).run()
+  }
+}
+
 export async function destroyAllDeletedTransactions(): Promise<void> {
-  // Select inside the write transaction: a restore queued after the read would
+  // Read inside the write transaction: a restore queued after the read would
   // otherwise be hard-deleted.
   await withoutChangeEvents(() =>
-    destroyingTransactions("trash.destroyAll", (db, files) => {
-      const deleted = db
-        .select(txSelection)
-        .from(transactions)
-        .where(eq(transactions.isDeleted, 1))
-        .all()
-      for (const tx of deleted) destroyTransactionIfPresent(db, tx.id, files)
-    }),
+    destroyingTransactions("trash.destroyAll", (db, files) =>
+      destroyMatching(db, eq(transactions.isDeleted, 1), files),
+    ),
   )
 }
 
@@ -179,10 +255,8 @@ export async function autoPurgeTrash(retentionValue: string): Promise<void> {
   if (days === null) return
 
   const cutoff = startOfDay(subDays(new Date(), days)).toISOString()
-  const isExpired = and(
-    eq(transactions.isDeleted, 1),
-    lt(transactions.deletedAt, cutoff),
-  )
+  // Built with `sql`, not `and()`, whose type allows "no condition at all".
+  const isExpired = drizzleSql`${eq(transactions.isDeleted, 1)} AND ${lt(transactions.deletedAt, cutoff)}`
   // Most launches have nothing due; pausing would re-run every live query.
   const anyExpired = drizzleDb
     .select({ id: transactions.id })
@@ -195,14 +269,18 @@ export async function autoPurgeTrash(retentionValue: string): Promise<void> {
   await withoutChangeEvents(() => purgeExpired(isExpired))
 }
 
-async function purgeExpired(isExpired: SQL | undefined): Promise<void> {
-  let toPurge: RowTransaction[] = []
+async function purgeExpired(isExpired: SQL): Promise<void> {
+  let toPurge: Array<{ id: string }> = []
 
   try {
     await destroyingTransactions("trash.autoPurge", (db, files) => {
       // Read inside the transaction so a concurrent restore is not purged.
-      toPurge = db.select(txSelection).from(transactions).where(isExpired).all()
-      for (const tx of toPurge) destroyTransactionIfPresent(db, tx.id, files)
+      toPurge = db
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(isExpired)
+        .all()
+      destroyMatching(db, isExpired, files)
     })
     return
   } catch (err) {
