@@ -29,6 +29,7 @@
 │   │   ├── drizzle/
 │   │   │   ├── read-models/
 │   │   │   │   ├── budget-spend-query.test.ts
+│   │   │   │   ├── list-conditions.test.ts
 │   │   │   │   ├── query-plans.test.ts
 │   │   │   │   ├── recent-items.test.ts
 │   │   │   │   ├── stats-data.test.ts
@@ -620,6 +621,8 @@
 │   │   │   │   ├── category-read-model.ts
 │   │   │   │   ├── entity-read-model.ts
 │   │   │   │   ├── goal-read-model.ts
+│   │   │   │   ├── list-conditions.ts
+│   │   │   │   ├── list-totals-read-model.ts
 │   │   │   │   ├── loan-read-model.ts
 │   │   │   │   ├── progress-read-model.ts
 │   │   │   │   ├── stats-data.ts
@@ -809,7 +812,8 @@
 │       ├── time-utils.ts
 │       ├── timestamp-scheduler.ts
 │       ├── toast.ts
-│       └── transaction-list-utils.ts
+│       ├── transaction-list-utils.ts
+│       └── transaction-summary.ts
 ├── .env.local
 ├── .env.local.example
 ├── .gitignore

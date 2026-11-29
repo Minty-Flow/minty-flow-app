@@ -94,6 +94,27 @@ export function applyPendingFilter(
 }
 
 /**
+ * The rows of the dated list, before grouping. Recurring rows render in the
+ * Upcoming section, never here.
+ */
+export function mainListRows(
+  list: TransactionWithRelations[],
+  filterState: TransactionListFilterState,
+  searchState: SearchState,
+  layout: TransferLayoutType,
+): TransactionWithRelations[] {
+  const withoutRecurring = list.filter((r) => r.recurringId == null)
+  const byPending = applyPendingFilter(
+    withoutRecurring,
+    filterState.pendingFilter,
+  )
+  return applyTransferLayout(
+    applyFiltersAndSearch(byPending, filterState, searchState),
+    layout,
+  )
+}
+
+/**
  * Apply transfer layout preference: when "combine", show one row per transfer.
  * Prefer the source/debit row, but if an upstream filter removed it (e.g. the
  * list is scoped to the destination account), keep the surviving side so the
@@ -137,7 +158,7 @@ import {
 } from "~/utils/time-utils"
 
 /** Signed contribution for aggregation: income adds, expense subtracts, refund adds back, transfer is neutral. */
-function transactionContribution(
+export function transactionContribution(
   type: TransactionType,
   amount: number,
   subtype?: string | null,
@@ -220,7 +241,7 @@ export function applySearch(
 }
 
 /** `title` is built on demand: it is only needed when a section starts. */
-function getSectionKeyAndTitle(
+export function getSectionKeyAndTitle(
   date: Date,
   groupBy: GroupByOption,
   allTimeLabel: string,
@@ -269,6 +290,8 @@ export interface TransactionSection {
   title: string
   data: TransactionWithRelations[]
   totals: Record<string, number>
+  /** Rows in the section when `data` is only a page of it; `null` while unknown. */
+  count?: number | null
 }
 
 /** Group a sorted & filtered transaction list into sections by the chosen groupBy option. */
