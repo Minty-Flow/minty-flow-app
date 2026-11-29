@@ -181,6 +181,8 @@
 │   └── migrations.js
 ├── metro/
 │   └── zod-locales.js
+├── patches/
+│   └── react-native-reanimated@4.5.5.patch
 ├── plugins/
 │   ├── with-android-release-apks.mts
 │   └── with-android-release-signing.mts
