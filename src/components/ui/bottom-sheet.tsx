@@ -11,6 +11,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useUnistyles } from "react-native-unistyles"
 
+import { TallSheet } from "./tall-sheet"
+
 type Padding = number | { horizontal?: number; top?: number; bottom?: number }
 
 interface BottomSheetProps {
@@ -37,9 +39,9 @@ interface BottomSheetProps {
    */
   scrollable?: boolean
   /**
-   * Fixed sheet height as a fraction of the window (e.g. 0.75), the standard
-   * for sheets that replaced full-screen modals. Native Android sheets only
-   * snap half/full, so the height lives on the content. Implies
+   * Sheet height as a fraction of the window (e.g. 0.75), the standard for
+   * sheets that replaced full-screen modals. On Android it shrinks to the space
+   * the keyboard leaves ({@link TallSheet}); iOS caps the content. Implies
    * `scrollable={false}`: children fill the height (`flex: 1`) and own any
    * scrolling (ScrollView / FlatList).
    */
@@ -89,7 +91,10 @@ function SheetBody({
     return (
       <View
         style={[
-          { height: Math.min(height * heightFraction, maxHeight) },
+          // `TallSheet` sets the height natively, so the content only fills it.
+          TallSheet
+            ? { flex: 1 }
+            : { height: Math.min(height * heightFraction, maxHeight) },
           resolvePadding(contentPadding),
         ]}
       >
@@ -147,6 +152,7 @@ export function BottomSheet({
   heightFraction,
 }: BottomSheetProps) {
   const { theme } = useUnistyles()
+  const { height } = useWindowDimensions()
   const sheetRef = useRef<BottomSheetMethods>(null)
   const retainedChildren = useRef<ReactNode>(children)
   if (isPresented) retainedChildren.current = children
@@ -178,6 +184,32 @@ export function BottomSheet({
     onDismissed?.()
   }
 
+  const body = open ? (
+    <SheetBody
+      snapPoints={snapPoints}
+      contentPadding={contentPadding}
+      scrollable={scrollable}
+      heightFraction={heightFraction}
+    >
+      {content}
+    </SheetBody>
+  ) : null
+
+  if (heightFraction && TallSheet) {
+    return open ? (
+      <TallSheet
+        ref={sheetRef}
+        height={height * heightFraction}
+        backgroundColor={theme.colors.surface}
+        showDragIndicator={showDragIndicator}
+        dismissable={dismissable}
+        onDismiss={handleDismiss}
+      >
+        {body}
+      </TallSheet>
+    ) : null
+  }
+
   return (
     <NativeBottomSheet
       ref={sheetRef}
@@ -188,16 +220,7 @@ export function BottomSheet({
       backgroundStyle={{ backgroundColor: theme.colors.surface }}
       onDismiss={handleDismiss}
     >
-      {open ? (
-        <SheetBody
-          snapPoints={snapPoints}
-          contentPadding={contentPadding}
-          scrollable={scrollable}
-          heightFraction={heightFraction}
-        >
-          {content}
-        </SheetBody>
-      ) : null}
+      {body}
     </NativeBottomSheet>
   )
 }
