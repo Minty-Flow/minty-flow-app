@@ -66,7 +66,7 @@
     "react-native-mmkv": "^4.3.1",
     "react-native-nitro-modules": "^0.35.7",
     "react-native-pager-view": "^8.0.5",
-    "react-native-reanimated": "~4.5.5",
+    "react-native-reanimated": "4.5.5",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.2",
     "react-native-skia": "^2.15.2",
