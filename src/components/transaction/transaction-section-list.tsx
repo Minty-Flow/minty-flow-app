@@ -1,8 +1,7 @@
 /**
- * Reusable transaction SectionList with filtering, grouping, section headers,
- * swipe-to-delete, and optional upcoming transactions section.
- *
- * Used by both the home screen and the account detail screen.
+ * Transaction SectionList with section headers, swipe-to-delete and an optional
+ * Upcoming section. `TransactionSectionList` filters and groups loaded rows (the
+ * month screens); `TransactionSections` renders prepared ones (Home).
  */
 
 import { useRouter } from "expo-router"
@@ -46,11 +45,8 @@ import {
 } from "~/types/transaction-filters"
 import {
   applyFiltersAndSearch,
-  applyPendingFilter,
-  applySearch,
-  applyTransactionFilters,
-  applyTransferLayout,
   buildTransactionSections,
+  mainListRows,
   type TransactionSection,
 } from "~/utils/transaction-list-utils"
 
@@ -83,39 +79,72 @@ export function TransactionSectionList({
   ListHeaderComponent,
 }: TransactionSectionListProps) {
   const { t } = useTranslation()
-  const router = useRouter()
-  const { onWillOpen: handleWillOpen, closeOpen: closeOpenSwipeable } =
-    useSingleOpenSwipeable()
   const transferLayout = useTransfersPreferencesStore((s) => s.layout)
-  // Pending rows live in the Upcoming section only under "all"; the "pending"
-  // and "notPending" filters route them through the main list (or hide them),
-  // so the Upcoming section is suppressed to avoid rendering a row twice.
-  const upcomingVisible =
-    showUpcoming && filterState.pendingFilter === PendingOptionsEnum.ALL
   const allTimeLabel = t("components.filters.groupByOptions.allTime")
-  // Recurring instances render in the upcoming section, never the main list.
-  // Pending visibility follows the pending filter; structural filters apply on top.
   // Upcoming follows the structural filters and search, like the main list.
   const upcomingSource = useMemo(
     () => applyFiltersAndSearch(transactionsFull, filterState, searchState),
     [transactionsFull, filterState, searchState],
   )
-  const dateSections = useMemo(() => {
-    const withoutRecurring = transactionsFull.filter(
-      (r) => r.recurringId == null,
-    )
-    const byPending = applyPendingFilter(
-      withoutRecurring,
-      filterState.pendingFilter,
-    )
-    const byFilters = applyTransactionFilters(byPending, filterState)
-    const filtered = applySearch(byFilters, searchState)
-    return buildTransactionSections(
-      applyTransferLayout(filtered, transferLayout),
-      filterState.groupBy,
-      allTimeLabel,
-    )
-  }, [transactionsFull, filterState, searchState, transferLayout, allTimeLabel])
+  const dateSections = useMemo(
+    () =>
+      buildTransactionSections(
+        mainListRows(
+          transactionsFull,
+          filterState,
+          searchState,
+          transferLayout,
+        ),
+        filterState.groupBy,
+        allTimeLabel,
+      ),
+    [transactionsFull, filterState, searchState, transferLayout, allTimeLabel],
+  )
+
+  return (
+    <TransactionSections
+      dateSections={dateSections}
+      upcomingRows={upcomingSource}
+      // Pending rows live in the Upcoming section only under "all"; the
+      // "pending" and "notPending" filters route them through the main list (or
+      // hide them), so the section is suppressed to avoid rendering a row twice.
+      showUpcoming={
+        showUpcoming && filterState.pendingFilter === PendingOptionsEnum.ALL
+      }
+      upcomingHorizonDays={upcomingHorizonDays}
+      hasTransactions={transactionsFull.length > 0}
+      ListHeaderComponent={ListHeaderComponent}
+    />
+  )
+}
+
+interface TransactionSectionsProps {
+  /** The dated sections, already filtered and grouped. */
+  dateSections: TransactionSection[]
+  /** Rows the filters keep, from which the Upcoming section takes its own. */
+  upcomingRows: TransactionWithRelations[]
+  showUpcoming: boolean
+  upcomingHorizonDays?: number
+  /** Whether any row exists before filtering: picks the empty state. */
+  hasTransactions: boolean
+  /** Called as the scroll nears the end, to load more rows. */
+  onEndReached?: () => void
+  ListHeaderComponent?: ComponentType<unknown> | ReactElement | null
+}
+
+export function TransactionSections({
+  dateSections,
+  upcomingRows,
+  showUpcoming,
+  upcomingHorizonDays,
+  hasTransactions,
+  onEndReached,
+  ListHeaderComponent,
+}: TransactionSectionsProps) {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const { onWillOpen: handleWillOpen, closeOpen: closeOpenSwipeable } =
+    useSingleOpenSwipeable()
   const handleOnTransactionPress = useCallback(
     (transactionId: string) => {
       router.push({
@@ -137,7 +166,7 @@ export function TransactionSectionList({
     )
   const emptyList = (
     <View style={styles.emptyStateWrapper}>
-      {transactionsFull.length > 0 ? (
+      {hasTransactions ? (
         // Rows exist but the filters hide them all: say so instead of
         // claiming there are no transactions.
         <EmptyState
@@ -163,7 +192,7 @@ export function TransactionSectionList({
     </View>
   )
   const upcoming = useUpcomingSection({
-    transactions: upcomingVisible ? upcomingSource : NO_TRANSACTIONS,
+    transactions: showUpcoming ? upcomingRows : NO_TRANSACTIONS,
     onTransactionPress: handleOnTransactionPress,
     horizonDays: upcomingHorizonDays,
   })
@@ -179,6 +208,9 @@ export function TransactionSectionList({
         ListFooterComponent={dateSections.length === 0 ? emptyList : null}
         keyExtractor={keyExtractor}
         {...TRANSACTION_LIST_WINDOW}
+        onEndReached={onEndReached}
+        // A screen ahead, so the next rows arrive before the list runs out.
+        onEndReachedThreshold={1}
         renderItem={({ item, section }) =>
           "upcoming" in section ? (
             <UpcomingRow item={item} {...upcoming.rowHandlers} />
@@ -215,6 +247,7 @@ export function TransactionSectionList({
             )
           }
           if (!s.title && s.data.length === 0) return null
+          const count = s.count === undefined ? s.data.length : s.count
           return (
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
@@ -242,11 +275,13 @@ export function TransactionSectionList({
                     </Fragment>
                   ))}
                 </View>
-                <Text variant="small" style={styles.sectionTotal}>
-                  {t("components.transactionList.transactionCount", {
-                    count: s.data.length,
-                  })}
-                </Text>
+                {count === null ? null : (
+                  <Text variant="small" style={styles.sectionTotal}>
+                    {t("components.transactionList.transactionCount", {
+                      count,
+                    })}
+                  </Text>
+                )}
               </View>
             </View>
           )
@@ -262,7 +297,7 @@ export function TransactionSectionList({
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
       />
-      {upcomingVisible && upcoming.sheets}
+      {showUpcoming && upcoming.sheets}
     </>
   )
 }

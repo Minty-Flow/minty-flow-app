@@ -38,6 +38,11 @@ import {
   transfers,
 } from "../schema"
 import { useLiveQuery } from "../use-live-query"
+import {
+  LIST_SCOPE_TABLES,
+  type ListScope,
+  listConditions,
+} from "./list-conditions"
 
 /**
  * The account of a listed transaction. Balance changes do not refresh a row,
@@ -79,6 +84,8 @@ export interface TransactionFilters {
   isPending?: boolean
   deletedOnly?: boolean
   includeDeleted?: boolean
+  /** Filters and search applied in SQL; the fields above except `from`/`to` are then ignored. */
+  list?: ListScope
   limit?: number
   offset?: number
 }
@@ -183,6 +190,9 @@ function stableFilterHash(filters: TransactionFilters): string {
 }
 
 function getConditions(filters: TransactionFilters): SQL[] {
+  if (filters.list) {
+    return listConditions(filters.from, filters.to, filters.list)
+  }
   const conditions: SQL[] = filters.includeDeleted
     ? []
     : [eq(transactions.isDeleted, filters.deletedOnly ? 1 : 0)]
@@ -370,7 +380,12 @@ export function useTransactions(filters: TransactionFilters): {
 } {
   const filterHash = stableFilterHash(filters)
   const queries = buildTransactionQueries(filters)
-  const transactionsResult = useLiveQuery(queries.rows, [filterHash])
+  const transactionsResult = useLiveQuery(
+    queries.rows,
+    [filterHash],
+    // Filtering in SQL makes the rows depend on these tables too.
+    filters.list ? LIST_SCOPE_TABLES : [],
+  )
   const accountsResult = useLiveQuery(queries.accounts)
   const categoriesResult = useLiveQuery(queries.categories)
   // Restores and re-dates rewrite only `transactions`, so the relation rows
