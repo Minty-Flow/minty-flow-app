@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import { tags, transactionTags } from "~/database/drizzle/schema"
 import { runInTransaction } from "~/database/transaction"
 import { generateId } from "~/database/utils/generate-id"
@@ -48,8 +49,10 @@ export async function updateTagById(
 }
 
 export async function deleteTagById(id: string): Promise<void> {
-  await runInTransaction("tag.delete", (db) => {
-    db.delete(transactionTags).where(eq(transactionTags.tagId, id)).run()
-    db.delete(tags).where(eq(tags.id, id)).run()
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("tag.delete", (db) => {
+      db.delete(transactionTags).where(eq(transactionTags.tagId, id)).run()
+      db.delete(tags).where(eq(tags.id, id)).run()
+    }),
+  )
 }

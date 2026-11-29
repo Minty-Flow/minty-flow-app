@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import { drizzleDb } from "~/database/drizzle/db"
 import {
   budgetCategories,
@@ -194,40 +195,42 @@ export async function deleteCategoryById(
   options: DeleteCategoryOptions = {},
 ): Promise<void> {
   const targetId = options.moveToCategoryId
-  await runInTransaction("category.delete", (db) => {
-    const categoryLoans = db
-      .select({ name: loans.name })
-      .from(loans)
-      .where(eq(loans.categoryId, id))
-      .orderBy(loans.name)
-      .all()
-    if (categoryLoans.length > 0) {
-      throw new CategoryHasLoansError(categoryLoans.map((loan) => loan.name))
-    }
-    if (targetId !== undefined) {
-      moveCategoryContents(db, id, targetId)
-    } else {
-      // Switch off the budgets that would be left with no category. Do it
-      // before the delete: the cascade removes the links.
-      db.update(budgets)
-        .set({ isActive: 0, updatedAt: new Date().toISOString() })
-        .where(losesLastCategory(id))
-        .run()
-      // A budget picks its transactions by category, and the transaction form
-      // only offers a budget whose categories include the transaction's, so an
-      // uncategorized transaction cannot keep its budget either.
-      db.update(transactions)
-        .set({
-          categoryId: null,
-          budgetId: null,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(transactions.categoryId, id))
-        .run()
-      clearCategoryFromRecurringTemplates(db, id)
-    }
-    db.delete(categories).where(eq(categories.id, id)).run()
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("category.delete", (db) => {
+      const categoryLoans = db
+        .select({ name: loans.name })
+        .from(loans)
+        .where(eq(loans.categoryId, id))
+        .orderBy(loans.name)
+        .all()
+      if (categoryLoans.length > 0) {
+        throw new CategoryHasLoansError(categoryLoans.map((loan) => loan.name))
+      }
+      if (targetId !== undefined) {
+        moveCategoryContents(db, id, targetId)
+      } else {
+        // Switch off the budgets that would be left with no category. Do it
+        // before the delete: the cascade removes the links.
+        db.update(budgets)
+          .set({ isActive: 0, updatedAt: new Date().toISOString() })
+          .where(losesLastCategory(id))
+          .run()
+        // A budget picks its transactions by category, and the transaction form
+        // only offers a budget whose categories include the transaction's, so an
+        // uncategorized transaction cannot keep its budget either.
+        db.update(transactions)
+          .set({
+            categoryId: null,
+            budgetId: null,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(transactions.categoryId, id))
+          .run()
+        clearCategoryFromRecurringTemplates(db, id)
+      }
+      db.delete(categories).where(eq(categories.id, id)).run()
+    }),
+  )
 }
 
 /**
