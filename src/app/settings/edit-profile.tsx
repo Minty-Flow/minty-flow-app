@@ -1,12 +1,7 @@
 import { File, Paths } from "expo-file-system"
 import { Image } from "expo-image"
 import * as ImagePicker from "expo-image-picker"
-import {
-  Stack,
-  useLocalSearchParams,
-  useNavigation,
-  useRouter,
-} from "expo-router"
+import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ScrollView } from "react-native"
@@ -34,7 +29,6 @@ import { Toast } from "~/utils/toast"
 
 export default function EditProfileScreen() {
   const router = useRouter()
-  const navigation = useNavigation()
   const { t } = useTranslation()
   const { fromOnboarding } = useLocalSearchParams<{ fromOnboarding?: string }>()
   const isFromOnboarding = fromOnboarding === "true"
@@ -61,7 +55,6 @@ export default function EditProfileScreen() {
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const isDirty = localName !== name || localImageUri !== imageUri
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty,
     onBlock: () => setUnsavedSheetVisible(true),
   })

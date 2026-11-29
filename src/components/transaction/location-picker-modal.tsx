@@ -8,7 +8,7 @@ import {
   StyleSheet as UnistylesSheet,
   useUnistyles,
 } from "react-native-unistyles"
-import { WebView, type WebViewMessageEvent } from "react-native-webview"
+import type { WebViewMessageEvent } from "react-native-webview"
 
 import { IconSvg } from "~/components/icons"
 import { ActivityIndicatorMinty } from "~/components/ui/activity-indicator-minty"
@@ -16,6 +16,7 @@ import { Button } from "~/components/ui/button"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
+import { WebView, type WebViewInstance } from "~/components/ui/web-view"
 import {
   MAPLIBRE_CSS_SRI,
   MAPLIBRE_JS_SRI,
@@ -265,7 +266,7 @@ function LocationPickerContent({
   const { t } = useTranslation()
   const { theme } = useUnistyles()
   const insets = useSafeAreaInsets()
-  const webviewRef = useRef<WebView>(null)
+  const webviewRef = useRef<WebViewInstance>(null)
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mapReadyRef = useRef(false)
   const pendingFlyRef = useRef<{ latitude: number; longitude: number } | null>(

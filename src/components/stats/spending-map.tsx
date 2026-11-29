@@ -1,7 +1,8 @@
 import { type Ref, useMemo } from "react"
 import { StyleSheet } from "react-native-unistyles"
-import { WebView, type WebViewMessageEvent } from "react-native-webview"
+import type { WebViewMessageEvent } from "react-native-webview"
 
+import { WebView, type WebViewInstance } from "~/components/ui/web-view"
 import {
   MAPLIBRE_CSS_SRI,
   MAPLIBRE_JS_SRI,
@@ -15,7 +16,7 @@ interface SpendingMapProps {
   color: string
   /** Called when the map script or its tiles fail to load (offline). */
   onError: () => void
-  ref?: Ref<WebView>
+  ref?: Ref<WebViewInstance>
 }
 
 /**

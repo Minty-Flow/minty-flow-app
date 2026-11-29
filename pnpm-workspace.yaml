@@ -8,6 +8,3 @@ allowBuilds:
 # trustPolicy: no-downgrade
 
 networkConcurrency: 1
-
-patchedDependencies:
-  react-native-reanimated@4.5.5: patches/react-native-reanimated@4.5.5.patch

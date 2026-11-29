@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AccessibilityInfo, ScrollView, type TextInput } from "react-native"
+import {
+  AccessibilityInfo,
+  ScrollView,
+  type TextInputInstance,
+} from "react-native"
 import { useUnistyles } from "react-native-unistyles"
 
 import { IconSvg } from "~/components/icons"
@@ -50,8 +54,8 @@ export function ItemEntryRow({
 }: Props) {
   const { t } = useTranslation()
   const { theme } = useUnistyles()
-  const nameRef = useRef<TextInput>(null)
-  const priceRef = useRef<TextInput>(null)
+  const nameRef = useRef<TextInputInstance>(null)
+  const priceRef = useRef<TextInputInstance>(null)
   const [name, setName] = useState("")
   const [priceText, setPriceText] = useState("")
   const [error, setError] = useState<"name" | "price" | null>(null)

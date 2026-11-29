@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useNavigation, useRouter } from "expo-router"
+import { useRouter } from "expo-router"
 import { useEffect, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -75,10 +75,8 @@ export function CategoryModifyContent({
   const formIcon = useWatch({ control, name: "icon" })
   const formColorSchemeName = useWatch({ control, name: "colorSchemeName" })
   const formType = useWatch({ control, name: "type" })
-  const navigation = useNavigation()
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: () => setUnsavedSheetVisible(true),
   })

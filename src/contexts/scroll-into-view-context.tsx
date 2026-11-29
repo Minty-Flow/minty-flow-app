@@ -3,6 +3,7 @@ import {
   View as RNView,
   type ScrollViewProps,
   type StyleProp,
+  type ViewInstance,
   type ViewStyle,
 } from "react-native"
 import {
@@ -15,7 +16,7 @@ const KEYBOARD_BOTTOM_OFFSET = 24
 
 interface ScrollIntoViewContextValue {
   scrollRef: React.RefObject<KeyboardAwareScrollViewRef | null>
-  scrollContainerRef: React.RefObject<RNView | null>
+  scrollContainerRef: React.RefObject<ViewInstance | null>
   scrollYRef: React.RefObject<number>
 }
 
@@ -54,7 +55,7 @@ export function ScrollIntoViewProvider({
   scrollViewProps,
 }: ScrollIntoViewProviderProps) {
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null)
-  const scrollContainerRef = useRef<RNView>(null)
+  const scrollContainerRef = useRef<ViewInstance>(null)
   const scrollYRef = useRef(0)
 
   return (

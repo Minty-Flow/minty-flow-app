@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useNavigation, useRouter } from "expo-router"
+import { useRouter } from "expo-router"
 import { useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -69,10 +69,8 @@ export function useAccountForm({ accountId, account }: UseAccountFormProps) {
   const formCurrencyCode = useWatch({ control, name: "currencyCode" })
   const formBalance = useWatch({ control, name: "balance" })
   const formIsPrimary = useWatch({ control, name: "isPrimary" })
-  const navigation = useNavigation()
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: () => setUnsavedSheetVisible(true),
   })

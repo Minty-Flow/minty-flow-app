@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { endOfDay } from "date-fns/endOfDay"
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useEffect, useReducer, useRef, useState } from "react"
 import { type Resolver, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -72,7 +72,6 @@ export function useTransactionForm({
   prefill,
 }: TransactionFormProps) {
   const router = useRouter()
-  const navigation = useNavigation()
   const { t } = useTranslation()
   const { id, billParticipantId } = useLocalSearchParams<{
     id: string
@@ -256,7 +255,6 @@ export function useTransactionForm({
         (seededCadence.until?.getTime() ?? null))
   const hasUnsavedChanges = isDirty || isCadenceDirty
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: hasUnsavedChanges && !isSaving,
     onBlock: () => setOverlays({ unsavedSheetVisible: true }),
   })
