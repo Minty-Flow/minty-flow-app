@@ -34,7 +34,7 @@ interface ScrollIntoViewProviderProps {
   scrollViewStyle?: StyleProp<ViewStyle>
   /** Optional contentContainerStyle for the ScrollView. */
   contentContainerStyle?: ScrollViewProps["contentContainerStyle"]
-  /** Optional other ScrollView props (keyboardShouldPersistTaps, etc.). */
+  /** Optional other ScrollView props. */
   scrollViewProps?: Omit<
     ScrollViewProps,
     | "ref"
@@ -73,6 +73,9 @@ export function ScrollIntoViewProvider({
           scrollEventThrottle={16}
           style={scrollViewStyle}
           contentContainerStyle={contentContainerStyle}
+          // The first tap reaches what was tapped while the keyboard is open,
+          // here and in sheets this form opens: they are its children to React.
+          keyboardShouldPersistTaps="handled"
           {...scrollViewProps}
         >
           {children}
