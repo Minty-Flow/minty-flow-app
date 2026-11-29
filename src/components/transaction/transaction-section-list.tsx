@@ -219,6 +219,8 @@ export function TransactionSections({
               item={item}
               onPressId={handleOnTransactionPress}
               onDelete={handleDeleteDone}
+              // A recurring row asks which instances to delete.
+              onBeforeDelete={upcoming.rowHandlers.onBeforeDelete}
               onWillOpen={handleWillOpen}
             />
           )
@@ -297,7 +299,7 @@ export function TransactionSections({
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
       />
-      {showUpcoming && upcoming.sheets}
+      {upcoming.sheets}
     </>
   )
 }

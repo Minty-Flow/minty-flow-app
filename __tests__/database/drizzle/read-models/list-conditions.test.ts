@@ -313,7 +313,7 @@ describe.each(cases)(
         await everything(),
         filters,
         searchState,
-      ).filter((r) => r.isPending || r.recurringId != null)
+      ).filter((r) => r.isPending)
       const actual = await getTransactions({
         from,
         to,
@@ -352,6 +352,36 @@ describe.each(cases)(
     )
   },
 )
+
+describe("recurring rows", () => {
+  const list = async (
+    section: "main" | "upcoming",
+    pendingFilter = F.pendingFilter,
+  ) =>
+    (
+      await getTransactions({
+        from,
+        to,
+        list: { filters: { ...F, pendingFilter }, search: S, section },
+      })
+    ).filter((r) => r.recurringId != null)
+
+  it("dates the confirmed ones and keeps the pending ones in Upcoming", async () => {
+    const dated = await list("main")
+    const upcoming = await list("upcoming")
+    expect(dated.length).toBeGreaterThan(0)
+    expect(dated.every((r) => !r.isPending)).toBe(true)
+    expect(upcoming.length).toBeGreaterThan(0)
+    expect(upcoming.every((r) => r.isPending)).toBe(true)
+  })
+
+  it("lists them under the pending filters too", async () => {
+    expect(await list("main", "notPending")).toEqual(await list("main"))
+    expect(ids(await list("main", "pending"))).toEqual(
+      ids(await list("upcoming")),
+    )
+  })
+})
 
 describe("search letter case", () => {
   it("ignores it for unaccented Latin letters only", async () => {

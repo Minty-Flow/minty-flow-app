@@ -17,6 +17,10 @@ import { repaidByLoanQuery } from "~/database/drizzle/read-models/loan-read-mode
 import { buildTransactionQueries } from "~/database/drizzle/read-models/transaction-read-model"
 import { accounts, categories, transactions } from "~/database/drizzle/schema"
 import { latestRuleSlotQuery } from "~/database/services/recurring-transaction-service"
+import {
+  DEFAULT_SEARCH_STATE,
+  DEFAULT_TRANSACTION_LIST_FILTER_STATE,
+} from "~/types/transaction-filters"
 
 const now = "2026-01-01T00:00:00.000Z"
 
@@ -113,6 +117,23 @@ describe("pending, loan and goal reads", () => {
   ])("lists %o through its index", (filters, index) => {
     const plan = planOf(buildTransactionQueries(filters).rows)
     expect(plan).toContain(index)
+    // The index also provides the order.
+    expect(plan).not.toContain("TEMP B-TREE")
+  })
+
+  it("reads the Home upcoming list through the pending index", () => {
+    const plan = planOf(
+      buildTransactionQueries({
+        from: "2026-01-01T00:00:00.000Z",
+        to: "2026-12-31T00:00:00.000Z",
+        list: {
+          filters: DEFAULT_TRANSACTION_LIST_FILTER_STATE,
+          search: DEFAULT_SEARCH_STATE,
+          section: "upcoming",
+        },
+      }).rows,
+    )
+    expect(plan).toContain("idx_tx_pending_date")
     // The index also provides the order.
     expect(plan).not.toContain("TEMP B-TREE")
   })

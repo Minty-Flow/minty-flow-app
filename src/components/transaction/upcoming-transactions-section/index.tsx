@@ -24,7 +24,6 @@ import { DeleteRecurringSheet } from "../delete-recurring-sheet"
 import type { UpcomingRowHandlers } from "./parts"
 import type { UpcomingSection, UseUpcomingSectionOptions } from "./types"
 import { useAppForeground } from "./use-app-foreground"
-import { isUpcoming } from "./utils"
 
 /**
  * The upcoming rows as sections of the transaction list, so only the visible
@@ -54,7 +53,7 @@ export function useUpcomingSection({
     return transactions.filter(
       (r) =>
         !r.isDeleted &&
-        isUpcoming(r) &&
+        r.isPending &&
         (horizonMs === null || r.transactionDate.getTime() <= horizonMs),
     )
   })()
