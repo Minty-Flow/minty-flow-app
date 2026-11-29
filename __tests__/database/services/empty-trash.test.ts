@@ -135,8 +135,13 @@ describe("emptying a trash larger than one statement", () => {
       createdAt: now,
       updatedAt: now,
     })
-    for (let i = 0; i < 2_500; i++) {
-      drizzleDb.insert(transactions).values(row(i, 1)).run()
+    const trashed = Array.from({ length: 2_500 }, (_, i) => row(i, 1))
+    // Many rows per statement: one at a time could outlast the test timeout.
+    for (let i = 0; i < trashed.length; i += 500) {
+      drizzleDb
+        .insert(transactions)
+        .values(trashed.slice(i, i + 500))
+        .run()
     }
     drizzleDb.insert(transactions).values(row(0, 0)).run()
 
