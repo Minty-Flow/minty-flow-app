@@ -65,7 +65,7 @@
     "react-native-keyboard-controller": "1.22.7",
     "react-native-mmkv": "^4.3.1",
     "react-native-nitro-modules": "^0.35.7",
-    "react-native-pager-view": "9.0.7",
+    "react-native-pager-view": "8.0.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
@@ -98,6 +98,7 @@
   "expo": {
     "install": {
       "exclude": [
+        "react-native-pager-view",
         "typescript"
       ]
     }
