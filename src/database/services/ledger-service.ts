@@ -1,5 +1,6 @@
 import { and, sql as drizzleSql, eq, inArray, or } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import { drizzleDb } from "~/database/drizzle/db"
 import {
   accounts,
@@ -1056,9 +1057,11 @@ export async function confirmTransactions(
   options: ConfirmOptions,
 ): Promise<void> {
   if (ids.length === 0) return
-  await runInTransaction("transaction.confirmMany", (db) => {
-    for (const id of ids) confirmTransactionInTx(db, id, options)
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("transaction.confirmMany", (db) => {
+      for (const id of ids) confirmTransactionInTx(db, id, options)
+    }),
+  )
 }
 
 function confirmTransactionInTx(
