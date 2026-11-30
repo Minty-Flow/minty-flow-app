@@ -2,6 +2,7 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
 import { LangCodeEnum } from "~/i18n/language.constants"
+import "~/i18n/plural-rules"
 
 import en from "./translation/en.json" with { type: "json" }
 

@@ -82,7 +82,8 @@
 │   │   ├── create-test-db.test.ts
 │   │   └── create-test-db.ts
 │   ├── i18n/
-│   │   └── language.constants.test.ts
+│   │   ├── language.constants.test.ts
+│   │   └── plural-rules.test.ts
 │   ├── plugins/
 │   │   └── with-android-release-apks.test.ts
 │   ├── schemas/
@@ -707,7 +708,8 @@
 │   │   │   ├── ar.json
 │   │   │   └── en.json
 │   │   ├── config.ts
-│   │   └── language.constants.ts
+│   │   ├── language.constants.ts
+│   │   └── plural-rules.ts
 │   ├── schemas/
 │   │   ├── accounts.schema.ts
 │   │   ├── budgets.schema.ts
