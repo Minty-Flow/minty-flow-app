@@ -182,8 +182,6 @@
 ├── metro/
 │   └── zod-locales.js
 ├── plugins/
-│   ├── .env.local
-│   ├── minty-flow-upload.keystore
 │   ├── with-android-release-apks.mts
 │   └── with-android-release-signing.mts
 ├── scripts/
