@@ -25,9 +25,11 @@ import {
   useBillSplitterStore,
 } from "~/stores/bill-splitter.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
+import { useMarkFeatureSeen } from "~/stores/whats-new.store"
 import type { BillItem } from "~/types/bill-splitter"
 import { Toast } from "~/utils/toast"
 export default function BillSplitterScreen() {
+  useMarkFeatureSeen("bill-splitter-payers")
   const { data: accounts, status } = useActiveAccountsQuery()
   const { t } = useTranslation()
   const { theme } = useUnistyles()

@@ -7,6 +7,7 @@ import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useSpendingPlaces } from "~/database/drizzle/read-models/stats-read-model"
 import { useLocationPermissionStatus } from "~/hooks/use-permission-status"
+import { useIsNewFeature } from "~/stores/whats-new.store"
 import type { StatsDateRange } from "~/types/stats"
 
 import { StatCard } from "./stat-card"
@@ -28,6 +29,7 @@ export function SpendingMapCard({
   const { t } = useTranslation()
   const { permissionStatus } = useLocationPermissionStatus()
   const places = useSpendingPlaces(dateRange, currency)
+  const isNew = useIsNewFeature("stats-spending-map")
 
   if (permissionStatus !== Location.PermissionStatus.GRANTED) return null
   if (places.length === 0) return null
@@ -37,6 +39,7 @@ export function SpendingMapCard({
       title={t("screens.stats.dashboard.spendingMap")}
       icon="map-outline"
       onPress={onPress}
+      isNew={isNew}
     >
       <View style={styles.body}>
         <Text variant="muted">

@@ -11,6 +11,7 @@ import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useSpendingPlaces } from "~/database/drizzle/read-models/stats-read-model"
+import { useMarkFeatureSeen } from "~/stores/whats-new.store"
 import type { StatsDateRange } from "~/types/stats"
 
 const TOP_PLACES_PREVIEW = 20
@@ -129,6 +130,7 @@ function SpendingMapContent({
 }
 
 export default function StatsSpendingMapScreen() {
+  useMarkFeatureSeen("stats-spending-map")
   return (
     <StatsDetailShell>
       {({ stats, dateRange }) => (

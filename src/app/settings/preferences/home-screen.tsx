@@ -1,4 +1,3 @@
-import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { ScrollView } from "react-native"
 
@@ -9,7 +8,7 @@ import {
 } from "~/components/settings/settings-list"
 import { useBudgetPaceStore } from "~/stores/budget-pace.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
-import { useWhatsNewStore } from "~/stores/whats-new.store"
+import { useMarkFeatureSeen } from "~/stores/whats-new.store"
 
 export default function HomeScreenSettings() {
   const { t } = useTranslation()
@@ -19,9 +18,7 @@ export default function HomeScreenSettings() {
   )
   const showPaceOnHome = useBudgetPaceStore((s) => s.showOnHome)
   const setShowPaceOnHome = useBudgetPaceStore((s) => s.setShowOnHome)
-  const markSeen = useWhatsNewStore((s) => s.markHomeScreenSeen)
-  // Opening the screen is the discovery: the "New" badges go away.
-  useEffect(() => markSeen(), [markSeen])
+  useMarkFeatureSeen("home-budget-pace")
 
   return (
     <ScrollView

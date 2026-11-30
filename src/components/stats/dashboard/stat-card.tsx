@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
 import { IconSvg, type IconSvgName } from "~/components/icons"
+import { NewBadge } from "~/components/ui/new-badge"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
@@ -11,9 +12,16 @@ interface StatCardProps {
   icon: IconSvgName
   children?: ReactNode
   onPress?: () => void
+  isNew?: boolean
 }
 
-export function StatCard({ title, icon, children, onPress }: StatCardProps) {
+export function StatCard({
+  title,
+  icon,
+  children,
+  onPress,
+  isNew,
+}: StatCardProps) {
   const { theme } = useUnistyles()
 
   return (
@@ -23,6 +31,7 @@ export function StatCard({ title, icon, children, onPress }: StatCardProps) {
         <Text variant="muted" style={styles.title} numberOfLines={1}>
           {title}
         </Text>
+        {isNew ? <NewBadge /> : null}
         {onPress ? (
           <IconSvg
             name="chevron-right-outline"
