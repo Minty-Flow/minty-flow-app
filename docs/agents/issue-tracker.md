@@ -31,7 +31,7 @@ Ask which tracker to use, then:
   directory if needed). Do not push anything to GitHub.
 - **GitHub:** `gh issue create` with a body that follows the shape of #94
   (Why, Today, Study first, Then, Done when). Issue text carries no AI
-  attribution (see `AGENTS.md`).
+  attribution (see [Coding agents](../../CONTRIBUTING.md#coding-agents)).
 
 ## When a skill says "fetch the relevant ticket"
 

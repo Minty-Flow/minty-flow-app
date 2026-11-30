@@ -1,8 +1,11 @@
 # Recurring + Spending Map — Implementation Plan
 
+> **Status: done.** Both shipped (`src/app/stats/recurring.tsx`,
+> `src/app/stats/spending-map.tsx`). Kept as a record of the design.
+
 ## Context
 
-Two Stats dashboard cards remain dimmed `soon` placeholders (`src/app/(tabs)/stats-view.tsx`): **Recurring** (half-width) and **Spending Map** (full-width), both deferred at the original redesign ("placeholders only, per user" — see `docs/stats-redesign-plan.md`). This plan finishes both with real cards and detail screens, following the same pattern every other Stats card already uses (`StatCard` → `router.push('/stats/xxx')` → `StatsDetailShell`-wrapped detail route).
+Two Stats dashboard cards remain dimmed `soon` placeholders (`src/app/(tabs)/stats-view.tsx`): **Recurring** (half-width) and **Spending Map** (full-width), both deferred at the original redesign ("placeholders only, per user"). This plan finishes both with real cards and detail screens, following the same pattern every other Stats card already uses (`StatCard` → `router.push('/stats/xxx')` → `StatsDetailShell`-wrapped detail route).
 
 **Recurring** has two different data sources that look similar but aren't: `stats.expenseBySubtype` (already computed, free, but purely historical — "past expenses tagged recurring") vs. the `recurring_transactions` table (no repo layer, JSON-blob columns, no existing "upcoming occurrences" or "active rules" query anywhere in the app). This plan uses a hybrid: free data for the card, a small new query for the detail screen's active-rules list, with an approximate (not calendar-exact) monthly-equivalent multiplier.
 

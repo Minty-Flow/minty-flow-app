@@ -18,7 +18,7 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Development setup
 
-Prerequisites: Node.js 18+, pnpm, Android Studio (with an AVD) or Xcode.
+Prerequisites: Node.js 22.13+ (or 24.3+), pnpm, Android Studio (with an AVD) or Xcode.
 
 ```bash
 pnpm install
@@ -69,7 +69,8 @@ issue (Backlog → Ready)
    moves to _In review_. Delete the temp branch and test from `dev`.
 4. **Release.** When `dev` is validated, open a PR `dev → main` repeating the
    `Closes #n` lines (omit issues still waiting). Merging closes the issues
-   and the project sets them to _Done_.
+   and the project sets them to _Done_. Build the store release from `main`
+   with `pnpm build:release`.
 5. **Hotfix.** Branch off `main` as `fix/*`, PR into `main`, then merge `main`
    back into `dev`.
 
@@ -93,8 +94,10 @@ pnpm structure                # regenerate docs/STRUCTURE.md
 pnpm lint:fix                 # Biome check + autofix
 pnpm check-number-formatting  # centralized money-formatting rules
 pnpm types                    # tsc --noEmit
-pnpm test                     # Vitest
 ```
+
+The hook does not run the tests. Run `pnpm verify` (lint, number formatting,
+types and Vitest) before every PR.
 
 Tests run with Vitest. They live in a root `__tests__/` folder that mirrors
 `src/` (`src/utils/money.ts` is tested by `__tests__/utils/money.test.ts`), the
