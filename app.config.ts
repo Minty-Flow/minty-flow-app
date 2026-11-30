@@ -1,13 +1,14 @@
 import type { ConfigContext, ExpoConfig } from "expo/config"
 
 /**
- * `APP_VARIANT=development` (set in .env) builds "Dev Minty Flow": its own app
- * id, name and data, so it installs next to the real app instead of on top
- * of it. The release scripts set `APP_VARIANT=production`, which is app.json
- * as is.
+ * Builds "Dev Minty Flow" by default: its own app id, name and data, so it
+ * installs next to the real app instead of on top of it. Only
+ * `APP_VARIANT=production`, set by `pnpm build:release`, gives app.json as is.
+ * Gradle reads this config again to embed it in the app, so the variable must
+ * cover the whole release build, not only prebuild.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
-  if (process.env.APP_VARIANT !== "development") return config as ExpoConfig
+  if (process.env.APP_VARIANT === "production") return config as ExpoConfig
   return {
     ...config,
     name: "Dev Minty Flow",
