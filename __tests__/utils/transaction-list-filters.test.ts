@@ -8,14 +8,18 @@ vi.mock("~/stores/transfers-preferences.store", () => ({
 
 // Date formatting for section titles; the filters under test never call it.
 vi.mock("~/utils/time-utils", () => ({}))
+// The all-time range helper reads the week start, which pulls in react-native.
+vi.mock("~/utils/get-week-start-on", () => ({ getWeekStartsOn: () => 1 }))
 
 import type { TransactionWithRelations } from "~/database/drizzle/read-models/transaction-read-model"
 import {
   DEFAULT_SEARCH_STATE,
   DEFAULT_TRANSACTION_LIST_FILTER_STATE,
 } from "~/types/transaction-filters"
+import { allTimeStart } from "~/utils/stats-date-range"
 import {
   applyFiltersAndSearch,
+  buildQueryFilters,
   hasActiveFilters,
 } from "~/utils/transaction-list-utils"
 
@@ -89,5 +93,23 @@ describe("applyFiltersAndSearch", () => {
       { ...DEFAULT_SEARCH_STATE, query: "milk" },
     )
     expect(ids(out)).toEqual(["4"])
+  })
+})
+
+describe("All time on Home", () => {
+  const end = new Date(2026, 10, 30, 23, 59, 59)
+  const rangeFrom = (first: Date | undefined) =>
+    buildQueryFilters({ start: allTimeStart(first, end), end }, 30, "")
+
+  it("starts at the year of the first transaction, also before 2000", () => {
+    const first = new Date(1997, 6, 15)
+    const { fromDate, toDate } = rangeFrom(first)
+    expect(fromDate).toBe(new Date(1997, 0, 1).getTime())
+    expect(fromDate).toBeLessThanOrEqual(first.getTime())
+    expect(toDate).toBe(end.getTime())
+  })
+
+  it("covers this year with no transactions", () => {
+    expect(rangeFrom(undefined).fromDate).toBe(new Date(2026, 0, 1).getTime())
   })
 })

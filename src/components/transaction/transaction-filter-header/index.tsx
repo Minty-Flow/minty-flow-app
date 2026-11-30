@@ -13,6 +13,7 @@ import { IconSvg, type IconSvgName } from "~/components/icons"
 import { Chip } from "~/components/ui/chips"
 import { useCategoriesByTypeMap } from "~/database/drizzle/read-models/category-read-model"
 import { useTags } from "~/database/drizzle/read-models/tag-read-model"
+import { getFirstTransactionDate } from "~/database/drizzle/read-models/transaction-read-model"
 import type {
   AttachmentsOptionsType,
   GroupByOption,
@@ -26,7 +27,11 @@ import {
   PendingOptionsEnum,
 } from "~/types/transaction-filters"
 import type { TransactionType } from "~/types/transactions"
-import { formatShortMonthDay } from "~/utils/time-utils"
+import { allTimeStart } from "~/utils/stats-date-range"
+import {
+  formatShortMonthDay,
+  formatShortMonthDayYear,
+} from "~/utils/time-utils"
 
 import { filterHeaderStyles } from "./filter-header.styles"
 import {
@@ -229,8 +234,14 @@ export function TransactionFilterHeader({
           : t("components.filters.chips.currencyCount", {
               count: filterState.currencyIds.length,
             })
+  // Show years when the range spans more than one, such as "All time".
+  const formatRangeDay =
+    selectedRange &&
+    selectedRange.start.getFullYear() !== selectedRange.end.getFullYear()
+      ? formatShortMonthDayYear
+      : formatShortMonthDay
   const dateLabel = selectedRange
-    ? `${formatShortMonthDay(selectedRange.start)} – ${formatShortMonthDay(selectedRange.end)}`
+    ? `${formatRangeDay(selectedRange.start)} – ${formatRangeDay(selectedRange.end)}`
     : t("components.filters.chips.thisMonth")
   const borderColor = theme.colors.semantic.semi
   const pills: {
@@ -445,9 +456,15 @@ export function TransactionFilterHeader({
         initialStart={selectedRange?.start}
         initialEnd={selectedRange?.end}
         onSave={(start, end, source) => {
-          // "All time" has no bounds. The preset's own range starts in 2000
-          // and would hide older transactions.
-          onDateRangeChange?.(source === "allTime" ? null : { start, end })
+          // The preset's own "All time" range starts in 2000, which would hide
+          // older transactions. Start at the year of the first one instead.
+          onDateRangeChange?.({
+            start:
+              source === "allTime"
+                ? allTimeStart(getFirstTransactionDate(), end)
+                : start,
+            end,
+          })
           setDateSheetVisible(false)
         }}
         onRequestClose={() => setDateSheetVisible(false)}

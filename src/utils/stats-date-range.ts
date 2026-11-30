@@ -235,10 +235,16 @@ export function startAllTimeRange(
   range: StatsDateRange,
   firstDate: Date | undefined,
 ): StatsDateRange {
-  const from = startOfYear(
-    firstDate && firstDate < range.to ? firstDate : range.to,
-  )
+  const from = allTimeStart(firstDate, range.to)
   return { ...range, from, previousFrom: from }
+}
+
+/**
+ * Start of an "All time" range ending at `to`: the start of the year of the
+ * first transaction, or of `to` when there is no earlier one.
+ */
+export function allTimeStart(firstDate: Date | undefined, to: Date): Date {
+  return startOfYear(firstDate && firstDate < to ? firstDate : to)
 }
 
 /**
