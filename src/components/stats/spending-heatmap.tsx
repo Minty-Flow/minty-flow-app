@@ -66,7 +66,8 @@ function buildWeeks(
 ) {
   if (!isValidRange(from, to)) return []
 
-  // An all-time range starts in 2000, which would draw ~1,400 week columns.
+  // An all-time range starts at the year of the first transaction, which can
+  // be many years back and would draw hundreds of week columns.
   // Start at the first day with spending, and never more than a year back.
   const keysWithSpending = [...expenseByKey]
     .filter(([, expense]) => expense > 0)

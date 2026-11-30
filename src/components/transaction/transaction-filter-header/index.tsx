@@ -444,8 +444,10 @@ export function TransactionFilterHeader({
         visible={dateSheetVisible}
         initialStart={selectedRange?.start}
         initialEnd={selectedRange?.end}
-        onSave={(start, end) => {
-          onDateRangeChange?.({ start, end })
+        onSave={(start, end, source) => {
+          // "All time" has no bounds. The preset's own range starts in 2000
+          // and would hide older transactions.
+          onDateRangeChange?.(source === "allTime" ? null : { start, end })
           setDateSheetVisible(false)
         }}
         onRequestClose={() => setDateSheetVisible(false)}
