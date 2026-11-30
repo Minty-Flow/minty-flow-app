@@ -64,7 +64,8 @@ function searchCondition(
 
   return or(
     matches(table.title),
-    sql`EXISTS (SELECT 1 FROM ${transactionItems} WHERE ${transactionItems.transactionId} = ${table.id} AND ${matches(transactionItems.name)})`,
+    // Not correlated, so the matching items are found once, not once per row.
+    sql`${table.id} IN (SELECT ${transactionItems.transactionId} FROM ${transactionItems} WHERE ${matches(transactionItems.name)})`,
     includeNotes ? matches(table.description) : undefined,
   )
 }
