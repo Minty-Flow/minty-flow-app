@@ -951,6 +951,7 @@
           "youOwe": "You owe them",
           "owesYou": "Owes you",
           "recorded": "Recorded",
+          "loanCreated": "Loan created",
           "billDone": {
             "title": "Bill done",
             "description": "Everything is recorded. Clear the items to start a new bill? Participants and the account stay.",
