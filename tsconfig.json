@@ -20,6 +20,7 @@
     "vitest.config.mts",
     "scripts/check-missing-i18n-keys.mts",
     "scripts/check-number-formatting.mts",
+    "scripts/ensure-dev-android.mts",
     "scripts/find-unused-styles.mts",
     "scripts/generate-perf-data.mts",
     "scripts/generate-structure.mts"

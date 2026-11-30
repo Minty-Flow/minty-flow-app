@@ -44,8 +44,9 @@ pnpm build           # release APKs of Dev Minty Flow (android/app/build/outputs
 pnpm build:release   # the real Minty Flow: Play bundle and release APKs
 ```
 
-`build:release` regenerates `android/` for the real app. Run `pnpm prebuild`
-before working on the dev app again. Always release through `build:release`:
+`build:release` regenerates `android/` for the real app. `pnpm android` and
+`pnpm build` notice that and regenerate it for the dev app before building. On
+iOS, run `pnpm prebuild` yourself. Always release through `build:release`:
 running Gradle by hand would embed the dev config in the real app. Nothing
 changes when `dev` is merged into `main`.
 
