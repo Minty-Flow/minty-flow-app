@@ -5,6 +5,7 @@ import { Money } from "~/components/money"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useRecurringSpend } from "~/database/drizzle/read-models/stats-read-model"
+import { useIsNewFeature } from "~/stores/whats-new.store"
 import type { StatsDateRange } from "~/types/stats"
 
 import { StatCard } from "./stat-card"
@@ -22,12 +23,14 @@ export function RecurringCard({
 }: RecurringCardProps) {
   const { t } = useTranslation()
   const { total, count } = useRecurringSpend(dateRange, currency)
+  const isNew = useIsNewFeature("stats-recurring")
 
   return (
     <StatCard
       title={t("screens.stats.dashboard.recurring")}
       icon="repeat-outline"
       onPress={onPress}
+      isNew={isNew}
     >
       {count > 0 ? (
         <View style={styles.body}>

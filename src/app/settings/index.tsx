@@ -16,13 +16,15 @@ import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { AppData } from "~/constants/app-data"
 import type { TranslationKey } from "~/i18n/config"
-import { useWhatsNewStore } from "~/stores/whats-new.store"
+import { type NewFeature, useWhatsNewStore } from "~/stores/whats-new.store"
 
 interface SettingsItem {
   titleKey: TranslationKey
   route: Href
   icon: IconSvgName
   soon?: boolean
+  /** The "New" badge this row carries until that feature is opened. */
+  newFeature?: NewFeature
 }
 
 interface SettingsGroup {
@@ -68,6 +70,7 @@ const settingsGroups: SettingsGroup[] = [
         titleKey: "screens.settings.billSplitter.title",
         route: "/settings/bill-splitter",
         icon: "page-break-outline",
+        newFeature: "bill-splitter-payers",
       },
     ],
   },
@@ -103,6 +106,8 @@ const settingsGroups: SettingsGroup[] = [
         titleKey: "screens.settings.preferences.title",
         route: "/settings/preferences",
         icon: "puzzle-outline",
+        // Leads to Preferences > Home screen.
+        newFeature: "home-budget-pace",
       },
       {
         titleKey: "screens.settings.backup.title",
@@ -121,7 +126,7 @@ const settingsGroups: SettingsGroup[] = [
 export default function SettingsScreen() {
   const router = useRouter()
   const { t } = useTranslation()
-  const homeScreenSeen = useWhatsNewStore((s) => s.homeScreenSeen)
+  const seen = useWhatsNewStore((s) => s.seen)
 
   return (
     <ScrollView
@@ -150,7 +155,7 @@ export default function SettingsScreen() {
               title={t(item.titleKey)}
               onPress={() => router.push(item.route)}
               soon={item.soon}
-              isNew={item.route === "/settings/preferences" && !homeScreenSeen}
+              isNew={!!item.newFeature && !seen.includes(item.newFeature)}
             />
           ))}
         </SettingsSection>

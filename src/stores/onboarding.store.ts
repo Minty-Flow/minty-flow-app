@@ -2,6 +2,7 @@ import { createMMKV } from "react-native-mmkv"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import { useWhatsNewStore } from "~/stores/whats-new.store"
 import { mmkvJSONStorage } from "~/utils/mmkv-storage"
 
 const onboardingStorage = createMMKV({ id: "onboarding-storage" })
@@ -38,7 +39,7 @@ interface OnboardingStore {
 
 export const useOnboardingStore = create<OnboardingStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       isLanguageChosen: false,
       setLanguageChosen: () => set({ isLanguageChosen: true }),
       chosenCurrency: null,
@@ -48,13 +49,17 @@ export const useOnboardingStore = create<OnboardingStore>()(
       resumePath: null,
       startOnboarding: (resumePath) => set({ isInProgress: true, resumePath }),
       setResumePath: (resumePath) => set({ resumePath }),
-      setCompleted: () =>
+      setCompleted: () => {
+        // Only the first completion: someone restoring a backup or editing their
+        // profile later keeps the badges they have not opened.
+        if (!get().isCompleted) useWhatsNewStore.getState().markAllSeen()
         set({
           isCompleted: true,
           isInProgress: false,
           resumePath: null,
           chosenCurrency: null,
-        }),
+        })
+      },
     }),
     {
       name: "onboarding-store",

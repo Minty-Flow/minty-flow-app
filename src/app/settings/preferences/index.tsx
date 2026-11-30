@@ -9,13 +9,13 @@ import {
   settingsStyles,
 } from "~/components/settings/settings-list"
 import type { TranslationKey } from "~/i18n/config"
-import { useWhatsNewStore } from "~/stores/whats-new.store"
+import { type NewFeature, useWhatsNewStore } from "~/stores/whats-new.store"
 
 interface PreferenceItem {
   titleKey: TranslationKey
   route: Href
   icon: IconSvgName
-  isNew?: boolean
+  newFeature?: NewFeature
 }
 
 // Basic app-wide preferences.
@@ -106,21 +106,21 @@ const customizationItems: PreferenceItem[] = [
     titleKey: "screens.settings.preferences.appearance.homeScreen.title",
     route: "/settings/preferences/home-screen",
     icon: "home-cog-outline",
-    isNew: true,
+    newFeature: "home-budget-pace",
   },
 ]
 
 export default function PreferencesScreen() {
   const router = useRouter()
   const { t } = useTranslation()
-  const homeScreenSeen = useWhatsNewStore((s) => s.homeScreenSeen)
+  const seen = useWhatsNewStore((s) => s.seen)
   const renderItem = (item: PreferenceItem) => (
     <ActionItem
       key={item.titleKey}
       icon={item.icon}
       title={t(item.titleKey)}
       onPress={() => router.push(item.route)}
-      isNew={item.isNew && !homeScreenSeen}
+      isNew={!!item.newFeature && !seen.includes(item.newFeature)}
     />
   )
 

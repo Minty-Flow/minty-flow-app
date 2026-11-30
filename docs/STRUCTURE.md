@@ -99,7 +99,8 @@
 │   ├── stores/
 │   │   ├── bill-splitter.store.test.ts
 │   │   ├── export-history.store.test.ts
-│   │   └── onboarding.store.test.ts
+│   │   ├── onboarding.store.test.ts
+│   │   └── whats-new.store.test.ts
 │   └── utils/
 │       ├── account-balances.test.ts
 │       ├── chart-path.test.ts
@@ -547,6 +548,7 @@
 │   │   │   ├── info-banner.tsx
 │   │   │   ├── input.tsx
 │   │   │   ├── list-item.tsx
+│   │   │   ├── new-badge.tsx
 │   │   │   ├── permission-banner.tsx
 │   │   │   ├── pressable.tsx
 │   │   │   ├── separator.tsx

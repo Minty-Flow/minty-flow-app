@@ -16,6 +16,7 @@ import {
   useTransactions,
 } from "~/database/drizzle/read-models/transaction-read-model"
 import { useSingleOpenSwipeable } from "~/hooks/use-transaction-list-state"
+import { useMarkFeatureSeen } from "~/stores/whats-new.store"
 import { TransactionKindEnum } from "~/types/transactions"
 import { formatRangeLabel } from "~/utils/stats-date-range"
 
@@ -35,6 +36,7 @@ function totalsByCurrency(rows: TransactionWithRelations[]) {
 const keyExtractor = (row: TransactionWithRelations) => row.id
 
 export default function StatsRecurringScreen() {
+  useMarkFeatureSeen("stats-recurring")
   const { t } = useTranslation()
   const range = useStatsRange(useStatsInitFromParams())
   const { dateRange } = range
