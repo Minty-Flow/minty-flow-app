@@ -107,6 +107,7 @@
 │       ├── account-balances.test.ts
 │       ├── chart-path.test.ts
 │       ├── csv.test.ts
+│       ├── detail-totals.test.ts
 │       ├── device-calendar.test.ts
 │       ├── live-progress.test.ts
 │       ├── local-day-key.test.ts
@@ -789,6 +790,7 @@
 │       ├── attachments.ts
 │       ├── chart-path.ts
 │       ├── csv.ts
+│       ├── detail-totals.ts
 │       ├── device-calendar.ts
 │       ├── device-locale.ts
 │       ├── file-icon.ts

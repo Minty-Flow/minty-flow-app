@@ -31,10 +31,8 @@ import {
   useTransactionListFilters,
 } from "~/hooks/use-transaction-list-state"
 import { useTransfersPreferencesStore } from "~/stores/transfers-preferences.store"
-import {
-  TransactionSubTypeEnum,
-  TransactionTypeEnum,
-} from "~/types/transactions"
+import { TransactionTypeEnum } from "~/types/transactions"
+import { getAccountTotals } from "~/utils/detail-totals"
 import { logger } from "~/utils/logger"
 import { Toast } from "~/utils/toast"
 import { hasActiveFilters } from "~/utils/transaction-list-utils"
@@ -87,28 +85,15 @@ export default function AccountDetailsScreen() {
         }
       : {},
   )
-  const { monthIn, monthOut, monthNet } = (() => {
-    let in_ = 0
-    let out = 0
-    for (const t of transactionsFull) {
-      if (t.isPending || t.isDeleted) continue
-      // Loan cash flows (opening entry + repayments) are not generic income/expense.
-      if (t.loanId != null) continue
-      if (t.type === TransactionTypeEnum.INCOME) {
-        in_ += t.amount
-      } else if (t.type === TransactionTypeEnum.EXPENSE) {
-        if (t.subtype === TransactionSubTypeEnum.REFUND) {
-          out -= t.amount
-        } else {
-          out += t.amount
-        }
-      } else if (!excludeFromTotals && t.isTransfer) {
-        if (t.amount > 0) in_ += t.amount
-        else out += Math.abs(t.amount)
-      }
-    }
-    return { monthIn: in_, monthOut: out, monthNet: in_ - out }
-  })()
+  const {
+    income: monthIn,
+    expense: monthOut,
+    net: monthNet,
+  } = getAccountTotals(
+    transactionsFull,
+    { filterState, searchState: listSearchState },
+    excludeFromTotals,
+  )
   const isArchived = account?.isArchived ?? false
   const handleDelete = async () => {
     if (!accountId) return false
@@ -291,6 +276,11 @@ export default function AccountDetailsScreen() {
           style={styles.summaryNetAmount}
         />
       </View>
+      {filtersApplied && (
+        <Text variant="small" style={styles.filteredNote}>
+          {t("screens.home.summary.filtered")}
+        </Text>
+      )}
     </>
   )
   return (
@@ -481,5 +471,11 @@ const styles = StyleSheet.create((theme) => ({
   summaryNetAmount: {
     ...theme.typography.bodyLarge,
     fontWeight: "700",
+  },
+  filteredNote: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    color: theme.colors.onSecondary,
+    opacity: 0.6,
   },
 }))
