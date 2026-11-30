@@ -112,6 +112,7 @@
 │       ├── profile-image.test.ts
 │       ├── recurrence.test.ts
 │       ├── stats-date-range.test.ts
+│       ├── tab-highlight.test.ts
 │       ├── timestamp-scheduler.test.ts
 │       └── transaction-list-filters.test.ts
 ├── .github/
@@ -687,6 +688,7 @@
 │   │   ├── use-import-recovery.ts
 │   │   ├── use-loan-term-reconcile.ts
 │   │   ├── use-modify-route-loader.ts
+│   │   ├── use-month-account-totals.ts
 │   │   ├── use-navigation-guard.ts
 │   │   ├── use-notification-sync.ts
 │   │   ├── use-onboarding-resume.ts
@@ -814,6 +816,7 @@
 │       ├── splash.ts
 │       ├── stats-date-range.ts
 │       ├── string-utils.ts
+│       ├── tab-highlight.ts
 │       ├── time-utils.ts
 │       ├── timestamp-scheduler.ts
 │       ├── toast.ts
