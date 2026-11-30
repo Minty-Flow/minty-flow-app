@@ -138,29 +138,36 @@ export function SpendingHeatmap({
   const { t } = useTranslation()
   const { theme } = useUnistyles()
   const weekStartsOn = useWeekStartStore(() => getWeekStartsOn())
-  const { weeks, bucketOf } = useMemo(() => {
+  const { weeks, bucketOf, labels } = useMemo(() => {
     const expenseByKey = buildExpenseByKey(dailyData)
     const weeks = buildWeeks(from, to, expenseByKey, weekStartsOn)
+    const days = weeks.flatMap((week) => week.days.flatMap((d) => d ?? []))
+    // Built once per data change, not on every render. Screen readers skip
+    // the compact grid, so it gets none.
+    const labels = new Map<string, string>()
+    if (!compact) {
+      for (const day of days) {
+        labels.set(
+          day.dateKey,
+          `${formatShortMonthDayYear(day.dateKey)}: ${formatMoney(
+            day.expense,
+            currency,
+            { compact: true, hideSign: true },
+          )}`,
+        )
+      }
+    }
     return {
       weeks,
-      bucketOf: buildBucketFn(
-        weeks.flatMap((week) =>
-          week.days.flatMap((day) => (day ? [day.expense] : [])),
-        ),
-      ),
+      bucketOf: buildBucketFn(days.map((day) => day.expense)),
+      labels,
     }
-  }, [dailyData, from, to, weekStartsOn])
+  }, [dailyData, from, to, weekStartsOn, compact, currency])
   const cellStyle = compact ? styles.cellCompact : styles.cell
   const cellColor = (bucket: number) =>
     bucket === 0
       ? `${theme.colors.onSurface}1F`
       : `${theme.colors.primary}${BUCKET_OPACITY[bucket]}`
-  const cellLabel = (day: NonNullable<HeatmapWeek["days"][number]>) =>
-    `${formatShortMonthDayYear(day.dateKey)}: ${formatMoney(
-      day.expense,
-      currency,
-      { compact: true, hideSign: true },
-    )}`
 
   // Keep GitHub-style M/W/F anchors, plus S when the week visibly starts on weekend.
   const dayLabels = useMemo(() => {
@@ -207,7 +214,7 @@ export function SpendingHeatmap({
             <View
               key={day?.dateKey ?? `empty-${offset}`}
               accessible={!compact && day != null}
-              accessibilityLabel={day ? cellLabel(day) : undefined}
+              accessibilityLabel={day ? labels.get(day.dateKey) : undefined}
               style={[
                 cellStyle,
                 {
