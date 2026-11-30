@@ -26,13 +26,18 @@ export function DevelopmentNotice() {
       <Text variant="small" style={styles.message}>
         {t("common.developmentNotice.message")}
       </Text>
+      {/* Reversed so the main action sits at the end of the row, and on top
+          when the row wraps on a narrow screen or with a large font. */}
       <View style={styles.actions}>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           onPress={() => router.push("/settings/backup")}
+          style={styles.primary}
         >
-          <Text>{t("common.developmentNotice.backupNow")}</Text>
+          <Text style={styles.primaryText}>
+            {t("common.developmentNotice.backupNow")}
+          </Text>
         </Button>
         <Button variant="ghost" size="sm" onPress={dismiss}>
           <Text>{t("common.developmentNotice.dontShowAgain")}</Text>
@@ -50,6 +55,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius,
     borderWidth: 1,
     borderColor: theme.colors.semantic.warning,
+    backgroundColor: `${theme.colors.semantic.warning}10`,
     paddingHorizontal: 12,
     paddingTop: 12,
     paddingBottom: 4,
@@ -68,10 +74,17 @@ const styles = StyleSheet.create((theme) => ({
   },
   // Wraps rather than squeezing the labels when a translation runs long.
   actions: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
     gap: 8,
+    marginTop: 6,
     paddingBottom: 8,
+  },
+  primary: {
+    backgroundColor: `${theme.colors.semantic.warning}26`,
+  },
+  primaryText: {
+    color: theme.colors.semantic.warning,
+    fontWeight: "600",
   },
 }))
