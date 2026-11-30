@@ -122,10 +122,10 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
   // Derive animated values based on tooltip state
   const isVisible = useDerivedValue(() => {
     return tooltip !== null && tooltipSize.width > 0 && tooltipSize.height > 0
-  }, [tooltip, tooltipSize])
+  })
   const animatedOpacity = useDerivedValue(() => {
     return withTiming(isVisible.value ? 1 : 0, { duration: 150 })
-  }, [isVisible])
+  })
   const animatedTranslateY = useDerivedValue(() => {
     // Use current position when visible, stored exit position when hidden
     const position = isVisible.value ? tooltipPosition : exitPosition.value
@@ -137,10 +137,10 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
     }
     // Enter animation: from offset to 0
     return withTiming(0, { duration: 150 })
-  }, [isVisible, tooltipPosition, exitPosition])
+  })
   const animatedTranslateX = useDerivedValue(() => {
     return position.translateX
-  }, [position.translateX])
+  })
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: animatedOpacity.value,
     transform: [

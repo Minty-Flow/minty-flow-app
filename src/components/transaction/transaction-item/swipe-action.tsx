@@ -38,10 +38,7 @@ export const SwipeAction = ({
 
   return (
     <TouchableOpacity
-      style={[
-        styles.container,
-        kind === "trash" ? styles.trash : styles.restore,
-      ]}
+      style={styles.container(kind)}
       onPress={onPress}
       activeOpacity={1}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -60,18 +57,16 @@ export const SwipeAction = ({
 }
 
 const styles = StyleSheet.create((theme) => ({
-  container: {
+  // One style object: the gesture handler button flattens a style array, and
+  // Unistyles cannot update two of its styles merged into one.
+  container: (kind: SwipeActionProps["kind"]) => ({
     width: ACTION_WIDTH,
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-  },
-  trash: {
-    backgroundColor: theme.colors.error,
-  },
-  restore: {
-    backgroundColor: theme.colors.semantic.success,
-  },
+    backgroundColor:
+      kind === "trash" ? theme.colors.error : theme.colors.semantic.success,
+  }),
   icon: {
     color: theme.colors.onError,
   },

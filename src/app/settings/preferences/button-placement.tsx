@@ -199,7 +199,6 @@ function DraggableButton({
       x.value = withTiming(slotPositions[target].x, SETTLE)
       y.value = withTiming(slotPositions[target].y, SETTLE)
     },
-    [slotIndex, slotPositions],
   )
 
   const pan = Gesture.Pan()
