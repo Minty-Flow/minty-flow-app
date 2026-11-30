@@ -66,7 +66,6 @@ function PieSliceAnimated({
         easing: Easing.out(Easing.quad),
       })
     },
-    [sliceIndex],
   )
   const transform = useDerivedValue(() => [{ scale: scale.value }])
   return (

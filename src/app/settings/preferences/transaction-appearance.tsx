@@ -84,7 +84,7 @@ const PREVIEW_ITEM_2: TransactionWithRelations = {
   category: {
     id: "c2",
     name: "Shopping",
-    icon: "shopping",
+    icon: "shopping-cart",
     colorScheme: null,
   } as unknown as TransactionWithRelations["category"],
 }
