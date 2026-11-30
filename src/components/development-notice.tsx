@@ -55,7 +55,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius,
     borderWidth: 1,
     borderColor: theme.colors.semantic.warning,
-    backgroundColor: `${theme.colors.semantic.warning}10`,
+    backgroundColor: `${theme.colors.semantic.warning}0A`,
     paddingHorizontal: 12,
     paddingTop: 12,
     paddingBottom: 4,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: 8,
   },
   primary: {
-    backgroundColor: `${theme.colors.semantic.warning}26`,
+    backgroundColor: `${theme.colors.semantic.warning}40`,
   },
   primaryText: {
     color: theme.colors.semantic.warning,
