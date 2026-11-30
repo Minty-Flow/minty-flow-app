@@ -149,7 +149,6 @@
 │   │   ├── domain.md
 │   │   ├── issue-tracker.md
 │   │   └── triage-labels.md
-│   ├── bottom-sheet-migration.md
 │   ├── post-release-drizzle-architecture-plan.md
 │   └── STRUCTURE.md
 ├── drizzle/
@@ -728,7 +727,6 @@
 │   │   ├── budgets-on-pace.store.ts
 │   │   ├── button-placement.store.ts
 │   │   ├── calendar-format.store.ts
-│   │   ├── development-notice.store.ts
 │   │   ├── exchange-rates-preferences.store.ts
 │   │   ├── export-history.store.ts
 │   │   ├── hidden-recent-items.store.ts

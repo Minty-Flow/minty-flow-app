@@ -9,8 +9,8 @@ import { PACE_SENSITIVITY_OPTIONS } from "~/utils/pace-alert"
  * here is never exported and is dropped on import.
  *
  * Device-specific state is deliberately absent: app lock, the profile photo
- * (a path into this device's storage), export history, onboarding progress, the
- * development notice and the bill splitter.
+ * (a path into this device's storage), export history, onboarding progress and
+ * the bill splitter.
  *
  * `version` is the store's persist version. A section saved at another version
  * is ignored rather than guessed at.

@@ -46,11 +46,6 @@
       "tapToUnlock": "Tap to unlock",
       "unlockPrompt": "Unlock {{name}}."
     },
-    "developmentNotice": {
-      "title": "A quick note",
-      "dontShowAgain": "Don't show again",
-      "message": "Minty Flow is still in development, so data loss may happen. I'm sorry for that. Starting with this release, I'm focused on stability and safer backups for future updates."
-    },
     "sheets": {
       "unsavedDescription": "All changes will be lost.",
       "closeWithoutSaving": "Close without saving?",
