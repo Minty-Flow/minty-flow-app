@@ -29,6 +29,24 @@ pnpm android         # or: pnpm ios (macOS only)
 Native modules (`expo-sqlite`, MMKV) require a **dev build** — Expo Go will not
 work.
 
+### Dev app and release app
+
+`.env` sets `APP_VARIANT=development`, so the everyday scripts build
+**Dev Minty Flow**: its own app id (`com.mintyflow.tracker.dev`) and its own
+data, installed next to the real app, never on top of it.
+
+```bash
+pnpm prebuild        # android/ for Dev Minty Flow
+pnpm android         # debug build of Dev Minty Flow
+pnpm build           # release APKs of Dev Minty Flow (android/app/build/outputs/apk/release)
+
+pnpm build:release   # the real Minty Flow: Play bundle and release APKs
+```
+
+`build:release` regenerates `android/` for the real app. Run `pnpm prebuild`
+before working on the dev app again. Nothing changes when `dev` is merged into
+`main`.
+
 ## Branch and PR flow
 
 `main` holds what has shipped. `dev` is the integration and testing branch.
