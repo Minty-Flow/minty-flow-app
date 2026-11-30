@@ -2,6 +2,11 @@
 
 > Deferred until the current Drizzle migration release has shipped and been
 > validated. Do not combine these changes with the release migration.
+>
+> **Status (2026-11-30): not done as written.** None of the functions named
+> below exist yet, and `ThemeFactory` is still in use. Tests now run on Vitest
+> with an in-memory SQLite ([ADR 0002](adr/0002-vitest-with-in-memory-sqlite.md)),
+> so the checks below can be tests.
 
 ## Intent
 
@@ -119,7 +124,7 @@ screens, progress cards, stats screens, and every selectable theme.
 
 ## Assumptions
 
-- Add no testing framework or dependency.
+- Add no new dependency. Use the existing Vitest setup for tests.
 - Preserve the friendly migration alert copy currently in `_layout.tsx`.
 - The current Drizzle baseline has not shipped, so correcting it does not require
   a production migration.
