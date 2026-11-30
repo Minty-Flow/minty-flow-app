@@ -31,7 +31,6 @@ export function StatCard({
         <Text variant="muted" style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        {isNew ? <NewBadge /> : null}
         {onPress ? (
           <IconSvg
             name="chevron-right-outline"
@@ -40,6 +39,12 @@ export function StatCard({
           />
         ) : null}
       </View>
+      {/* Its own row: beside the title it truncates a half-width card. */}
+      {isNew ? (
+        <View style={styles.badgeRow}>
+          <NewBadge />
+        </View>
+      ) : null}
       {children}
     </Pressable>
   )
@@ -60,6 +65,9 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  badgeRow: {
+    flexDirection: "row",
   },
   title: {
     flex: 1,
