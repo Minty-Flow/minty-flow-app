@@ -46,6 +46,12 @@
       "tapToUnlock": "Tap to unlock",
       "unlockPrompt": "Unlock {{name}}."
     },
+    "developmentNotice": {
+      "title": "Heads up",
+      "message": "Minty Flow is still in development, so you might lose data. Keep a recent backup just in case.",
+      "dontShowAgain": "Got it, don't show again",
+      "backupNow": "Back up now"
+    },
     "sheets": {
       "unsavedDescription": "All changes will be lost.",
       "closeWithoutSaving": "Close without saving?",
