@@ -242,6 +242,7 @@ const cases: Array<[string, Partial<TransactionListFilterState>, SearchState]> =
     ["search", {}, search(" cOFfee ")],
     ["search without notes", {}, search("coffee", { includeNotes: false })],
     ["exact search", {}, search("coffee", { matchType: "exact" })],
+    ["exact item name", {}, search("milk and COFFEE", { matchType: "exact" })],
     ["untitled", {}, search("ignored", { matchType: "untitled" })],
     ["a percent sign", {}, search("100%")],
     ["an underscore", {}, search("_x")],

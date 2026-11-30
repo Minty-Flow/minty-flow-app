@@ -29,8 +29,8 @@ import {
 
 /** Sums the rows of the dated list, so the pending filter applies too. */
 export function summaryQuery(from: string, to: string, scope: ListScope) {
-  // Qualified by hand: a bare "id" here would mean `transfers.id`.
-  const isTransfer = sql<number>`EXISTS (SELECT 1 FROM ${transfers} WHERE ${transfers.fromTransactionId} = ${transactions}.id OR ${transfers.toTransactionId} = ${transactions}.id)`
+  // Not correlated, so the transfer legs are listed once, not once per row.
+  const isTransfer = sql<number>`${transactions.id} IN (SELECT ${transfers.fromTransactionId} FROM ${transfers} UNION ALL SELECT ${transfers.toTransactionId} FROM ${transfers})`
   const isLoan = sql<number>`${transactions.loanId} IS NOT NULL`
   const isIncoming = sql<number>`${transactions.amount} > 0`
   return drizzleDb
