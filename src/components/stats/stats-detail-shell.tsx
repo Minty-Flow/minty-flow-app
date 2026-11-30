@@ -138,7 +138,7 @@ export function StatsDetailShell({
         styles.content,
         isDashboard && styles.contentDashboard,
       ]}
-      style={styles.scroll}
+      style={[styles.scroll, isDashboard && styles.scrollDashboard]}
       refreshControl={
         <RefreshControl
           refreshing={isLoading && byCurrency.length > 0}
@@ -206,18 +206,22 @@ export function StatsDetailShell({
   )
 }
 
-const styles = StyleSheet.create((theme) => ({
+const styles = StyleSheet.create((theme, rt) => ({
   scroll: {
     flex: 1,
     backgroundColor: theme.colors.surface,
+  },
+  // The tab has no header: the margin is on the scroll view, not its content,
+  // so scrolled content stops below the status bar.
+  scrollDashboard: {
+    marginTop: rt.insets.top,
   },
   content: {
     gap: 6,
     paddingTop: 8,
   },
   contentDashboard: {
-    marginTop: 50,
-    paddingTop: 0,
+    paddingTop: 12,
   },
   toggleRow: {
     flexDirection: "row",

@@ -130,7 +130,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
-      style={settingsStyles.screen}
+      style={[settingsStyles.screen, styles.screen]}
       contentContainerStyle={styles.content}
     >
       {/* Header */}
@@ -195,8 +195,14 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
+  // On the scroll view, not its content, so scrolled rows stop below the
+  // status bar.
+  screen: {
+    marginTop: rt.insets.top,
+  },
   content: {
-    marginVertical: 50,
+    marginTop: 12,
+    marginBottom: 50,
     paddingBottom: 150,
   },
   footer: {
