@@ -123,10 +123,6 @@ export function useBackupImport(onImported?: () => void) {
           })
           return
         }
-        // Only once the DB is committed — a failed import rolls back and must not
-        // leave the archive's attachments behind.
-        // The data is already replaced, so a failed attachment copy must not
-        // read as a failed restore.
         // Preferences and profile apply only now that the data is committed, so
         // a failed import changes nothing. Off when the user unticks the switch.
         if (importSheet.restoreSettings) {
@@ -137,6 +133,10 @@ export function useBackupImport(onImported?: () => void) {
           if (backup.settings) applyPortableSettings(backup.settings)
           if (backup.profile) applyBackupProfile(backup.profile, imageRestored)
         }
+        // Only once the DB is committed — a failed import rolls back and must not
+        // leave the archive's attachments behind.
+        // The data is already replaced, so a failed attachment copy must not
+        // read as a failed restore.
         let attachmentsFailed = false
         if (stagingDir) {
           try {
