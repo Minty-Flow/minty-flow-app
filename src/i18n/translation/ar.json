@@ -46,6 +46,12 @@
       "tapToUnlock": "اضغط لفتح القفل",
       "unlockPrompt": "فتح قفل {{name}}."
     },
+    "developmentNotice": {
+      "title": "تنبيه",
+      "message": "Minty Flow ما زال قيد التطوير، لذلك قد تفقد بعض البيانات. احتفظ بنسخة احتياطية حديثة تحسباً لأي طارئ.",
+      "dontShowAgain": "فهمت، لا تظهرها مجدداً",
+      "backupNow": "نسخ احتياطي الآن"
+    },
     "sheets": {
       "unsavedDescription": "سيتم فقدان كافة التغييرات.",
       "closeWithoutSaving": "إغلاق دون حفظ؟",

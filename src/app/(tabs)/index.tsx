@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native-unistyles"
 
 import { TotalBalance } from "~/components/accounts/total-balance"
 import { HomePaceAlerts } from "~/components/budgets/home-pace-alerts"
+import { DevelopmentNotice } from "~/components/development-notice"
 import { DynamicIcon } from "~/components/dynamic-icon"
 import { IconSvg } from "~/components/icons"
 import { PrivacyEyeControl } from "~/components/privacy-eye-control"
@@ -167,6 +168,8 @@ function HomeScreen() {
 
         <PrivacyEyeControl />
       </View>
+
+      <DevelopmentNotice />
 
       {/* Inline filter header: pill bar + expandable filter panels */}
       <TransactionFilterHeader
