@@ -330,9 +330,11 @@ describe.each(cases)(
           filters,
           searchState,
         )
+        // The cards sum the dated list: pending rows only under "Scheduled".
+        const pending = filters.pendingFilter === "pending"
         const expected = summarize(
           rows
-            .filter((r) => !r.isPending)
+            .filter((r) => !!r.isPending === pending)
             .map((r) => ({
               currency: r.account?.currencyCode ?? "",
               type: r.type,
