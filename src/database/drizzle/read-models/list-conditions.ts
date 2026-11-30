@@ -46,7 +46,21 @@ export const LIST_SCOPE_TABLES = [
 
 type TransactionsTable = typeof transactions
 
-/** SQLite ignores letter case only for unaccented Latin letters. */
+/**
+ * A GLOB pattern for `text` in any letter case. SQLite's `lower()` only folds
+ * A to Z, so "магазин" would miss "Магазин" and "école" would miss "École".
+ */
+function anyCaseGlob(text: string): string {
+  return Array.from(text, (char) => {
+    const lower = char.toLowerCase()
+    const upper = char.toUpperCase()
+    if (lower !== upper && lower.length === char.length) {
+      return upper.length === char.length ? `[${lower}${upper}]` : lower
+    }
+    return "*?[]".includes(char) ? `[${char}]` : char
+  }).join("")
+}
+
 function searchCondition(
   table: TransactionsTable,
   { query, matchType, includeNotes }: SearchState,
@@ -57,10 +71,19 @@ function searchCondition(
   const text = query.trim()
   if (!text) return undefined
 
+  const exact = matchType === "exact"
+  // ASCII keeps the faster `lower()` compare; other letters need the pattern.
+  const pattern = /^[\x20-\x7e]*$/.test(text)
+    ? undefined
+    : exact
+      ? anyCaseGlob(text)
+      : `*${anyCaseGlob(text)}*`
   const matches = (column: unknown): SQL =>
-    matchType === "exact"
-      ? sql`lower(${column}) = lower(${text})`
-      : sql`instr(lower(${column}), lower(${text})) > 0`
+    pattern
+      ? sql`${column} GLOB ${pattern}`
+      : exact
+        ? sql`lower(${column}) = lower(${text})`
+        : sql`instr(lower(${column}), lower(${text})) > 0`
 
   return or(
     matches(table.title),
