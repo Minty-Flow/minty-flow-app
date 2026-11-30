@@ -259,7 +259,8 @@
         "topCategories": "Top categories",
         "insights": "Insights",
         "wrappedTitle": "Your {{month}}, wrapped",
-        "wrappedEntries": "{{count}} entries",
+        "wrappedEntries_one": "{{count}} entry",
+        "wrappedEntries_other": "{{count}} entries",
         "wrappedBiggest": "biggest",
         "netWorth": "Net worth",
         "inPeriod": "in {{period}}",
@@ -299,7 +300,8 @@
         "categoryAbove": "{{category}} is {{percent}}% above your 3-month average",
         "categoryBelow": "{{category}} is {{percent}}% below your 3-month average",
         "vsAvg": "3-month average:",
-        "frequentSentence": "You logged \"{{title}}\" {{count}} times",
+        "frequentSentence_one": "You logged \"{{title}}\" once",
+        "frequentSentence_other": "You logged \"{{title}}\" {{count}} times",
         "rhythmSentence": "Your priciest day is {{day}}",
         "shapeSentence": "Half your purchases are under"
       },
@@ -1040,7 +1042,8 @@
         "importConfirm": {
           "title": "Overwrite all data?",
           "warning": "Everything currently in the app will be erased and replaced with the contents of the file you selected. This cannot be undone. To keep a copy of your current data, cancel and export a backup first.",
-          "recordSummary": "{{count}} records across {{tables}} tables",
+          "recordSummary_one": "{{count}} record across {{tables}} tables",
+          "recordSummary_other": "{{count}} records across {{tables}} tables",
           "restoreSettings": "Also restore settings and profile",
           "confirm": "Overwrite",
           "cancel": "Cancel"
