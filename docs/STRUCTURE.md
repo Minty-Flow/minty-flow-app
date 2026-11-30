@@ -149,15 +149,8 @@
 │   │   ├── domain.md
 │   │   ├── issue-tracker.md
 │   │   └── triage-labels.md
-│   ├── superpowers/
-│   │   ├── plans/
-│   │   │   ├── 2026-08-30-transaction-kind-slice-1.md
-│   │   │   └── 2026-08-30-transaction-kind-slice-2.md
-│   │   └── specs/
-│   │       └── 2026-08-30-transaction-form-kind-redesign-design.md
 │   ├── bottom-sheet-migration.md
 │   ├── post-release-drizzle-architecture-plan.md
-│   ├── stats-recurring-spending-map-plan.md
 │   └── STRUCTURE.md
 ├── drizzle/
 │   ├── meta/
