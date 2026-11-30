@@ -1,4 +1,5 @@
-import { and, sql as drizzleSql, eq, inArray, or } from "drizzle-orm"
+import { and, sql as drizzleSql, eq, inArray, or, type SQL } from "drizzle-orm"
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core"
 
 import { withoutChangeEvents } from "~/database/change-events"
 import { drizzleDb } from "~/database/drizzle/db"
@@ -1047,7 +1048,7 @@ export async function confirmTransaction(
   options: ConfirmOptions,
 ): Promise<void> {
   await runInTransaction("transaction.confirm", (db) =>
-    confirmTransactionInTx(db, id, options),
+    confirmTransactionsInTx(db, [id], options),
   )
 }
 
@@ -1058,134 +1059,168 @@ export async function confirmTransactions(
 ): Promise<void> {
   if (ids.length === 0) return
   await withoutChangeEvents(() =>
-    runInTransaction("transaction.confirmMany", (db) => {
-      for (const id of ids) confirmTransactionInTx(db, id, options)
-    }),
+    runInTransaction("transaction.confirmMany", (db) =>
+      confirmTransactionsInTx(db, ids, options),
+    ),
   )
 }
 
-function confirmTransactionInTx(
+/** `column IN ids`, the ids sent as one JSON parameter however many there are. */
+function inIds(column: SQLiteColumn, ids: string[]): SQL {
+  return drizzleSql`${column} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`
+}
+
+/**
+ * Confirm (or hold) each id in turn, with the same result as one call per id.
+ * The rows, transfer links and balances are read once and the rows written
+ * through one prepared statement: a read and write per row took minutes for
+ * tens of thousands.
+ */
+function confirmTransactionsInTx(
   db: DbTransaction,
-  id: string,
+  ids: string[],
   options: ConfirmOptions,
 ): void {
   const shouldConfirm = options.confirm !== false
   const now = new Date().toISOString()
 
-  const tx = requireTx(db, id)
-
-  // A trashed row never touches a balance, however it is asked to move.
-  if (tx.is_deleted) return
-  if (shouldConfirm && !tx.is_pending) return
-  if (!shouldConfirm && tx.is_pending) return
-
-  // Collect both legs for transfers
-  const legs: RowTransaction[] = [tx]
-  const transferRow = db
+  const rowById = new Map<string, RowTransaction>()
+  const read = (where: SQL) => {
+    for (const row of db
+      .select(txSelection)
+      .from(transactions)
+      .where(where)
+      .all()) {
+      rowById.set(row.id, row)
+    }
+  }
+  read(inIds(transactions.id, ids))
+  const partnerById = new Map<string, string>()
+  for (const link of db
     .select({
-      fromTransactionId: transfers.fromTransactionId,
-      toTransactionId: transfers.toTransactionId,
+      from: transfers.fromTransactionId,
+      to: transfers.toTransactionId,
     })
     .from(transfers)
     .where(
       or(
-        eq(transfers.fromTransactionId, id),
-        eq(transfers.toTransactionId, id),
+        inIds(transfers.fromTransactionId, ids),
+        inIds(transfers.toTransactionId, ids),
       ),
     )
-    .get()
-  if (transferRow) {
-    const partnerId =
-      transferRow.fromTransactionId === id
-        ? transferRow.toTransactionId
-        : transferRow.fromTransactionId
-    const pair = db
-      .select(txSelection)
-      .from(transactions)
-      .where(and(eq(transactions.id, partnerId), eq(transactions.isDeleted, 0)))
-      .get()
-    if (pair) {
-      if (shouldConfirm && pair.is_pending) legs.push(pair)
-      if (!shouldConfirm && !pair.is_pending) legs.push(pair)
-    }
+    .all()) {
+    partnerById.set(link.from, link.to)
+    partnerById.set(link.to, link.from)
   }
-
-  const accountIds = [...new Set(legs.map((l) => l.account_id))]
-
-  if (shouldConfirm) {
-    const balances = db
+  read(
+    inIds(
+      transactions.id,
+      [...partnerById.keys()].filter((id) => !rowById.has(id)),
+    ),
+  )
+  const balanceById = new Map(
+    db
       .select({ id: accounts.id, balance: accounts.balance })
       .from(accounts)
-      .where(inArray(accounts.id, accountIds))
       .all()
-    const balanceByAccountId = new Map(
-      balances.map((row) => [row.id, row.balance]),
-    )
-    const deltas = legs.map((leg) => ({
-      leg,
-      delta: getBalanceDelta(
-        leg.amount,
-        leg.type as TransactionType,
-        leg.subtype,
-      ),
-    }))
+      .map((row) => [row.id, row.balance]),
+  )
 
-    for (const { leg, delta } of deltas) {
-      db.update(accounts)
-        .set({
-          balance: drizzleSql`${accounts.balance} + ${delta}`,
-          updatedAt: now,
-        })
-        .where(eq(accounts.id, leg.account_id))
-        .run()
-      db.update(transactions)
-        .set({
-          isPending: 0,
-          kind: leg.kind === "upcoming" ? "default" : leg.kind,
-          accountBalanceBefore: balanceByAccountId.get(leg.account_id) ?? 0,
-          ...(options.updateTransactionDate ? { transactionDate: now } : {}),
-          updatedAt: now,
-        })
-        .where(eq(transactions.id, leg.id))
-        .run()
+  // Walk the ids as separate calls would, each seeing the earlier ones' writes.
+  const deltaByAccountId = new Map<string, number>()
+  const changed = new Map<string, RowTransaction>()
+  for (const id of ids) {
+    const tx = rowById.get(id)
+    if (!tx) throw new Error(`Transaction ${id} not found`)
+    // A trashed row never touches a balance, however it is asked to move.
+    if (tx.is_deleted || Boolean(tx.is_pending) !== shouldConfirm) continue
+
+    const legs = [tx]
+    const pair = rowById.get(partnerById.get(id) ?? "")
+    if (
+      pair &&
+      !pair.is_deleted &&
+      Boolean(pair.is_pending) === shouldConfirm
+    ) {
+      legs.push(pair)
     }
-  } else {
-    if (legs.some((leg) => leg.loan_id != null)) {
+    if (!shouldConfirm && legs.some((leg) => leg.loan_id != null)) {
       // Re-pending a lent/borrowed row would produce the pending+loan-kind
       // state that `assertPendingKindAllowed` forbids.
       throw new Error("A loan-linked transaction cannot be put on hold.")
     }
-    for (const leg of legs) {
+
+    // Every leg records its account's balance from before any leg moved it.
+    const before = legs.map((leg) => balanceById.get(leg.account_id) ?? 0)
+    legs.forEach((leg, index) => {
       const delta = getBalanceDelta(
         leg.amount,
         leg.type as TransactionType,
         leg.subtype,
       )
-      db.update(accounts)
-        .set({
-          balance: drizzleSql`${accounts.balance} - ${delta}`,
-          updatedAt: now,
-        })
-        .where(eq(accounts.id, leg.account_id))
-        .run()
-      db.update(transactions)
-        .set({
-          isPending: 1,
-          // Mirror the confirm branch in reverse: a re-pended default leg
-          // that isn't a transfer or recurring instance goes back to
-          // 'upcoming' so it never lands in the CSI-2-forbidden
-          // kind='default' && is_pending=1 state.
-          ...(leg.kind === "default" &&
-          leg.type !== "transfer" &&
-          leg.recurring_id == null
-            ? { kind: "upcoming" }
-            : {}),
-          accountBalanceBefore: 0,
-          updatedAt: now,
-        })
-        .where(eq(transactions.id, leg.id))
-        .run()
+      const move = shouldConfirm ? delta : -delta
+      const balance = balanceById.get(leg.account_id)
+      if (balance !== undefined) balanceById.set(leg.account_id, balance + move)
+      deltaByAccountId.set(
+        leg.account_id,
+        (deltaByAccountId.get(leg.account_id) ?? 0) + move,
+      )
+      const next: RowTransaction = shouldConfirm
+        ? {
+            ...leg,
+            is_pending: 0,
+            kind: leg.kind === "upcoming" ? "default" : leg.kind,
+            account_balance_before: before[index] ?? 0,
+            transaction_date: options.updateTransactionDate
+              ? now
+              : leg.transaction_date,
+          }
+        : {
+            ...leg,
+            is_pending: 1,
+            // Mirror the confirm branch in reverse: a re-pended default leg
+            // that isn't a transfer or recurring instance goes back to
+            // 'upcoming' so it never lands in the CSI-2-forbidden
+            // kind='default' && is_pending=1 state.
+            kind:
+              leg.kind === "default" &&
+              leg.type !== "transfer" &&
+              leg.recurring_id == null
+                ? "upcoming"
+                : leg.kind,
+            account_balance_before: 0,
+          }
+      rowById.set(leg.id, next)
+      changed.set(leg.id, next)
+    })
+  }
+
+  for (const [accountId, delta] of deltaByAccountId) {
+    db.update(accounts)
+      .set({
+        balance: drizzleSql`${accounts.balance} + ${delta}`,
+        updatedAt: now,
+      })
+      .where(eq(accounts.id, accountId))
+      .run()
+  }
+  // Runs on the app's only connection, so it is part of this transaction.
+  const statement = drizzleDb.$client.prepareSync(
+    "UPDATE transactions SET is_pending = ?, kind = ?, account_balance_before = ?, transaction_date = ?, updated_at = ? WHERE id = ?",
+  )
+  try {
+    for (const row of changed.values()) {
+      statement.executeSync([
+        row.is_pending,
+        row.kind,
+        row.account_balance_before,
+        row.transaction_date,
+        now,
+        row.id,
+      ])
     }
+  } finally {
+    statement.finalizeSync()
   }
 }
 
