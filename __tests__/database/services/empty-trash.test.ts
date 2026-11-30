@@ -13,12 +13,14 @@ vi.mock("~/database/drizzle/db", async () => {
 import { drizzleDb } from "~/database/drizzle/db"
 import { accounts, transactions, transfers } from "~/database/drizzle/schema"
 import {
-  autoPurgeTrash,
   createTransaction,
   createTransfer,
   deleteTransaction,
-  destroyAllDeletedTransactions,
 } from "~/database/services/ledger-service"
+import {
+  autoPurgeTrash,
+  destroyAllDeletedTransactions,
+} from "~/database/services/trash-service"
 import { logger } from "~/utils/logger"
 
 const now = "2026-01-01T00:00:00.000Z"
@@ -77,6 +79,76 @@ describe("emptying the trash with a transfer in it", () => {
 
     expect(remaining()).toBe(0)
     expect(links()).toBe(0)
+  })
+})
+
+const balances = () =>
+  drizzleDb
+    .select({ id: accounts.id, balance: accounts.balance })
+    .from(accounts)
+    .orderBy(accounts.id)
+    .all()
+
+describe("emptying a trash that holds one leg of a transfer", () => {
+  it("destroys the other leg and takes it out of its balance", async () => {
+    const before = balances()
+    await createTransfer({
+      fromAccountId: "acc-a",
+      toAccountId: "acc-b",
+      amount: 3_000,
+      transactionDate: new Date(2026, 0, 7),
+    })
+    const credit = drizzleDb
+      .select()
+      .from(transactions)
+      .where(eq(transactions.accountId, "acc-b"))
+      .get()
+    // The debit leg is trashed and already out of its balance; the credit is not.
+    drizzleDb
+      .update(transactions)
+      .set({ isDeleted: 1, deletedAt: now })
+      .where(eq(transactions.accountId, "acc-a"))
+      .run()
+    expect(credit?.isDeleted).toBe(0)
+
+    await destroyAllDeletedTransactions()
+
+    expect(remaining()).toBe(0)
+    expect(links()).toBe(0)
+    expect(balances()).toEqual([
+      { id: "acc-a", balance: before[0].balance - 3_000 },
+      { id: "acc-b", balance: before[1].balance },
+    ])
+  })
+})
+
+describe("emptying a trash larger than one statement", () => {
+  it("destroys every trashed row and keeps the rest", async () => {
+    const row = (i: number, isDeleted: 0 | 1) => ({
+      id: `bulk-${isDeleted}-${i}`,
+      accountId: "acc-a",
+      amount: 1,
+      type: "expense",
+      transactionDate: now,
+      isDeleted,
+      deletedAt: isDeleted ? now : null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const trashed = Array.from({ length: 2_500 }, (_, i) => row(i, 1))
+    // Many rows per statement: one at a time could outlast the test timeout.
+    for (let i = 0; i < trashed.length; i += 500) {
+      drizzleDb
+        .insert(transactions)
+        .values(trashed.slice(i, i + 500))
+        .run()
+    }
+    drizzleDb.insert(transactions).values(row(0, 0)).run()
+
+    await destroyAllDeletedTransactions()
+
+    expect(remaining()).toBe(1)
+    drizzleDb.delete(transactions).run()
   })
 })
 

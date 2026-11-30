@@ -4,15 +4,16 @@ import { useDrizzleStudio } from "expo-drizzle-studio-plugin"
 import { NavigationBar } from "expo-navigation-bar"
 import * as Notifications from "expo-notifications"
 import { Stack, useRouter, useSegments } from "expo-router"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { Platform } from "react-native"
+import { AppState, Platform } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { KeyboardProvider } from "react-native-keyboard-controller"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { UnistylesRuntime, useUnistyles } from "react-native-unistyles"
 
 import { AppLockGate } from "~/components/app-lock-gate"
+import { BudgetPaceSync } from "~/components/budgets/budget-pace-sync"
 import { OnboardingResumeSheet } from "~/components/onboarding-resume-sheet"
 import {
   MigrationState,
@@ -21,7 +22,10 @@ import {
 import { RouteErrorBoundary } from "~/components/route-error-boundary"
 import { ToastManager } from "~/components/ui/toast"
 import { TooltipProvider } from "~/components/ui/tooltip"
-import { TRANSACTION_REMINDERS_CHANNEL_ID } from "~/constants/notification-channels"
+import {
+  BUDGET_ALERTS_CHANNEL_ID,
+  TRANSACTION_REMINDERS_CHANNEL_ID,
+} from "~/constants/notification-channels"
 import { drizzleDb, expoDb } from "~/database/drizzle/db"
 import { useImportRecovery } from "~/hooks/use-import-recovery"
 import { useNotificationSync } from "~/hooks/use-notification-sync"
@@ -34,7 +38,9 @@ import { DirectionEnum } from "~/i18n/language.constants"
 import { useLanguageStore } from "~/stores/language.store"
 import { useOnboardingStore } from "~/stores/onboarding.store"
 import { NewEnum } from "~/types/new"
+import { forgetDeviceCalendar } from "~/utils/device-calendar"
 import { logger } from "~/utils/logger"
+import { hideSplash, holdSplash } from "~/utils/splash"
 
 import migrations from "../../drizzle/migrations"
 
@@ -49,6 +55,13 @@ Notifications.setNotificationHandler({
     shouldShowBanner: true,
     shouldShowList: true,
   }),
+})
+
+holdSplash()
+
+// Added before any screen's own listener, so they all read fresh settings.
+AppState.addEventListener("change", (state) => {
+  if (state === "active") forgetDeviceCalendar()
 })
 
 export default function RootLayout() {
@@ -68,6 +81,7 @@ function DrizzleMigratedApp() {
       logger.error("Database migration failed", {
         error: migration.error.message,
       })
+      hideSplash()
     }
   }, [migration.error])
 
@@ -118,17 +132,32 @@ function AppRootLayout() {
     }
   }, [isOnboardingCompleted, isOnboardingInProgress, segments, router])
 
+  const isRedirectingToOnboarding =
+    !isOnboardingCompleted &&
+    !isOnboardingInProgress &&
+    segments[0] !== "onboarding"
+  useEffect(() => {
+    if (isRedirectingToOnboarding) return
+    // One frame later, so the first screen is drawn when the splash lifts.
+    const frame = requestAnimationFrame(hideSplash)
+    return () => cancelAnimationFrame(frame)
+  }, [isRedirectingToOnboarding])
+
   useEffect(() => {
     if (Platform.OS === "android") {
       Notifications.setNotificationChannelAsync(
         TRANSACTION_REMINDERS_CHANNEL_ID,
         {
-          name: "Transaction Reminders",
+          name: t("notificationChannels.transactionReminders"),
           importance: Notifications.AndroidImportance.HIGH,
         },
       ).catch(() => {})
+      Notifications.setNotificationChannelAsync(BUDGET_ALERTS_CHANNEL_ID, {
+        name: t("notificationChannels.budgetAlerts"),
+        importance: Notifications.AndroidImportance.HIGH,
+      }).catch(() => {})
     }
-  }, [])
+  }, [t])
 
   /** Header title for a create / edit route: `newTitle` when the id param is "new". */
   const modifyTitle =
@@ -147,6 +176,24 @@ function AppRootLayout() {
   useNotificationSync()
   usePreferredCurrencySync()
   useImportRecovery()
+
+  // Tapping a budget pace notification opens that budget. The hook also
+  // yields the tap that launched the app, once onboarding is done; a ref
+  // keeps each response from navigating twice.
+  const lastResponse = Notifications.useLastNotificationResponse()
+  const handledResponse = useRef<string | null>(null)
+  useEffect(() => {
+    if (!lastResponse || !isOnboardingCompleted) return
+    const key = `${lastResponse.notification.request.identifier}:${lastResponse.notification.date}`
+    if (handledResponse.current === key) return
+    handledResponse.current = key
+    const data = lastResponse.notification.request.content.data
+    if (data?.itemType === "budget" && typeof data.id === "string")
+      router.push({
+        pathname: "/settings/budgets/[budgetId]",
+        params: { budgetId: data.id },
+      })
+  }, [lastResponse, isOnboardingCompleted, router])
 
   return (
     <GestureHandlerRootView
@@ -212,6 +259,14 @@ function AppRootLayout() {
                 <Stack.Screen
                   name="stats/calendar"
                   options={{ title: t("screens.stats.calendar.title") }}
+                />
+                <Stack.Screen
+                  name="stats/recurring"
+                  options={{ title: t("screens.stats.recurring.title") }}
+                />
+                <Stack.Screen
+                  name="stats/spending-map"
+                  options={{ title: t("screens.stats.spendingMap.title") }}
                 />
 
                 {/* settings screens */}
@@ -498,6 +553,7 @@ function AppRootLayout() {
               </Stack>
             </RouteErrorBoundary>
 
+            <BudgetPaceSync />
             {/* Toasts go under the lock so nothing shows above the blur before unlock. */}
             <ToastManager />
             <AppLockGate />

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
@@ -18,25 +18,12 @@ import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useActiveAccounts } from "~/database/drizzle/read-models/account-read-model"
-import { useAccountPeriodTotals } from "~/database/drizzle/read-models/progress-read-model"
 import { updateAccountsOrder } from "~/database/services/account-service"
-import { useDayKey } from "~/hooks/use-time-reactivity"
-import { useTransfersPreferencesStore } from "~/stores/transfers-preferences.store"
+import { useMonthAccountTotals } from "~/hooks/use-month-account-totals"
 import type { Account } from "~/types/accounts"
 import { NewEnum } from "~/types/new"
 import { logger } from "~/utils/logger"
-import { getMonthRange } from "~/utils/time-utils"
 import { Toast } from "~/utils/toast"
-
-/**
- * Local month bounds for "now". `_dayKey` is a cache key, not data: React
- * Compiler drops memo dependencies the computation does not read, so the day
- * has to be an argument for the range to re-derive after a rollover.
- */
-function currentMonthRange(_dayKey: string) {
-  const now = new Date()
-  return getMonthRange(now.getFullYear(), now.getMonth())
-}
 
 function AccountsScreen() {
   const { t } = useTranslation()
@@ -45,21 +32,9 @@ function AccountsScreen() {
   const [searchQuery, setSearchQuery] = useState("")
   const [isReorderMode, setIsReorderMode] = useState(false)
   const [reorderedAccounts, setReorderedAccounts] = useState<Account[]>([])
-  const excludeFromTotals = useTransfersPreferencesStore(
-    (s) => s.excludeFromTotals,
-  )
   const accounts = useActiveAccounts()
-  const dayKey = useDayKey()
-  const { fromDate, toDate } = useMemo(
-    () => currentMonthRange(dayKey),
-    [dayKey],
-  )
   const { totals: totalsByAccount, isReady: totalsReady } =
-    useAccountPeriodTotals(
-      new Date(fromDate),
-      new Date(toDate),
-      excludeFromTotals,
-    )
+    useMonthAccountTotals()
   if (!totalsReady) return <RouteLoadingState />
   const accountsWithMonthTotals = (() => {
     return accounts.map((account) => {
@@ -158,11 +133,17 @@ function AccountsScreen() {
         />
       </View>
 
+      {isReorderMode ? (
+        <Text style={styles.reorderHint}>
+          {t("screens.accounts.reorderHint")}
+        </Text>
+      ) : null}
+
       <ReorderableList
         data={displayAccounts}
         keyExtractor={(item) => item.id}
         onReorder={(newAccounts) => setReorderedAccounts(newAccounts)}
-        showButtons={isReorderMode}
+        reordering={isReorderMode}
         renderItem={({ item }) => {
           const cardProps: AccountCardProps = {
             account: item,
@@ -222,6 +203,12 @@ const styles = StyleSheet.create((theme, rt) => ({
     marginHorizontal: 20,
   },
   scrollView: { flex: 1 },
+  reorderHint: {
+    textAlign: "center",
+    color: theme.colors.onSecondary,
+    marginBottom: 8,
+    paddingHorizontal: 20,
+  },
   scrollContent: {
     paddingBottom: 100,
     gap: 10,

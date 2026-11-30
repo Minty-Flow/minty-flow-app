@@ -5,7 +5,8 @@ import { useWindowDimensions } from "react-native"
 import {
   Gesture,
   GestureDetector,
-  ScrollView,
+  // The ref of the newer `ScrollView` cannot be blocked by the drag gesture.
+  LegacyScrollView as ScrollView,
 } from "react-native-gesture-handler"
 import Animated, {
   Easing,
@@ -198,7 +199,6 @@ function DraggableButton({
       x.value = withTiming(slotPositions[target].x, SETTLE)
       y.value = withTiming(slotPositions[target].y, SETTLE)
     },
-    [slotIndex, slotPositions],
   )
 
   const pan = Gesture.Pan()

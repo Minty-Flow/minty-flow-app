@@ -10,6 +10,7 @@ import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useAccountsQuery } from "~/database/drizzle/read-models/account-read-model"
+import { useMonthAccountTotals } from "~/hooks/use-month-account-totals"
 import { NewEnum } from "~/types/new"
 
 export default function AllAccountsScreen() {
@@ -21,7 +22,8 @@ export default function AllAccountsScreen() {
   const router = useRouter()
   const { theme } = useUnistyles()
   const { t } = useTranslation()
-  if (accountsResult.status === "loading") {
+  const { totals: monthTotals, isReady: totalsReady } = useMonthAccountTotals()
+  if (accountsResult.status === "loading" || !totalsReady) {
     return <RouteLoadingState />
   }
 
@@ -39,9 +41,18 @@ export default function AllAccountsScreen() {
         contentContainerStyle={styles.scrollContent}
         data={accounts}
         keyExtractor={(account) => account.id}
-        renderItem={({ item: account }) => (
-          <AccountCard account={account} isReorderMode={false} />
-        )}
+        renderItem={({ item: account }) => {
+          const month = monthTotals.get(account.id)
+          return (
+            <AccountCard
+              account={account}
+              monthIn={month?.in}
+              monthOut={month?.out}
+              monthNet={month?.net}
+              isReorderMode={false}
+            />
+          )
+        }}
         ListHeaderComponent={
           <Pressable style={styles.newAccountButton} onPress={handleAddAccount}>
             <IconSvg
@@ -69,7 +80,7 @@ export default function AllAccountsScreen() {
                 />
               ))}
             </>
-          ) : null
+          ) : undefined
         }
         showsVerticalScrollIndicator={false}
       />

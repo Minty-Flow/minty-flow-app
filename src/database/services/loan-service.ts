@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import {
   accounts,
   loans,
@@ -299,13 +300,15 @@ export async function promoteLoanToLongTerm(id: string): Promise<void> {
 export async function deleteLoanById(id: string): Promise<void> {
   const now = new Date().toISOString()
 
-  await runInTransaction("loan.delete", (db) => {
-    db.update(transactions)
-      .set({ loanId: null, updatedAt: now })
-      .where(eq(transactions.loanId, id))
-      .run()
-    db.delete(loans).where(eq(loans.id, id)).run()
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("loan.delete", (db) => {
+      db.update(transactions)
+        .set({ loanId: null, updatedAt: now })
+        .where(eq(transactions.loanId, id))
+        .run()
+      db.delete(loans).where(eq(loans.id, id)).run()
+    }),
+  )
 }
 
 // ── Opening-entry helpers (OE invariant) ─────────────────────────────────────

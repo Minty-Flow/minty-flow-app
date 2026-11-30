@@ -23,8 +23,6 @@
       "saveChanges": "حفظ التغييرات",
       "discard": "تجاهل",
       "previous": "السابق",
-      "moveUp": "نقل للأعلى",
-      "moveDown": "نقل للأسفل",
       "undo": "تراجع"
     },
     "states": {
@@ -49,9 +47,10 @@
       "unlockPrompt": "فتح قفل {{name}}."
     },
     "developmentNotice": {
-      "title": "ملاحظة سريعة",
-      "dontShowAgain": "عدم الإظهار مرة أخرى",
-      "message": "Minty Flow ما زال قيد التطوير، لذلك قد يحدث فقدان للبيانات. أعتذر عن ذلك. ابتداءً من هذا الإصدار، أركز على الاستقرار ونسخ احتياطية أكثر أماناً في التحديثات القادمة."
+      "title": "تنبيه",
+      "message": "Minty Flow ما زال قيد التطوير، لذلك قد تفقد بعض البيانات. احتفظ بنسخة احتياطية حديثة تحسباً لأي طارئ.",
+      "dontShowAgain": "فهمت، لا تظهرها مجدداً",
+      "backupNow": "نسخ احتياطي الآن"
     },
     "sheets": {
       "unsavedDescription": "سيتم فقدان كافة التغييرات.",
@@ -188,6 +187,7 @@
       "title": "جميع الحسابات",
       "addNew": "إضافة حساب جديد",
       "addNewAccount": "حساب جديد",
+      "reorderHint": "اضغط مطولاً على البطاقة ثم اسحبها لإعادة الترتيب",
       "totalBalance": "الرصيد الإجمالي",
       "countLabel": "الحسابات",
       "archivedSection": "مؤرشف",
@@ -229,10 +229,10 @@
         },
         "deleteSheet": {
           "title": "حذف {{name}} نهائياً؟",
-          "descriptionWithCount_one": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها أيضاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
+          "descriptionWithCount_one": "يحتوي هذا الحساب على معاملة واحدة. سيؤدي الحذف النهائي إلى حذفها أيضاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
           "descriptionWithCount_zero": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
-          "descriptionWithCount_two": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
-          "descriptionWithCount_few": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
+          "descriptionWithCount_two": "يحتوي هذا الحساب على معاملتين. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
+          "descriptionWithCount_few": "يحتوي هذا الحساب على {{count}} معاملات. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
           "descriptionWithCount_many": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
           "descriptionWithCount_other": "يحتوي هذا الحساب على {{count}} معاملة. سيؤدي الحذف النهائي إلى حذفها جميعاً وإيقاف القواعد المتكررة المرتبطة بالحساب وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء.",
           "descriptionEmpty": "سيؤدي الحذف النهائي لهذا الحساب إلى إيقاف قواعده المتكررة وإزالته من الميزانيات والأهداف. لا يمكن التراجع عن هذا الإجراء."
@@ -282,7 +282,6 @@
       },
       "moreOptions": "المزيد من الخيارات",
       "dashboard": {
-        "soon": "قريباً",
         "cashFlow": "التدفق النقدي",
         "overspent": "تجاوزت الإنفاق",
         "saved": "وفّرت",
@@ -294,14 +293,32 @@
         "topCategories": "أعلى الفئات",
         "insights": "رؤى",
         "wrappedTitle": "ملخص {{month}}",
-        "wrappedEntries": "{{count}} عملية",
+        "wrappedEntries_zero": "{{count}} عملية",
+        "wrappedEntries_one": "عملية واحدة",
+        "wrappedEntries_two": "عمليتان",
+        "wrappedEntries_few": "{{count}} عمليات",
+        "wrappedEntries_many": "{{count}} عملية",
+        "wrappedEntries_other": "{{count}} عملية",
         "wrappedBiggest": "الأكبر",
         "netWorth": "صافي الثروة",
         "inPeriod": "في {{period}}",
         "calendar": "التقويم",
         "recurring": "المتكررة",
         "spendingMap": "خريطة الإنفاق",
-        "noSpendingWindow": "لا يوجد إنفاق في هذه الفترة."
+        "noSpendingWindow": "لا يوجد إنفاق في هذه الفترة.",
+        "noRecurring": "لا شيء في هذه الفترة.",
+        "recurringCount_zero": "{{count}} دفعة",
+        "recurringCount_one": "دفعة واحدة",
+        "recurringCount_two": "دفعتان",
+        "recurringCount_few": "{{count}} دفعات",
+        "recurringCount_many": "{{count}} دفعة",
+        "recurringCount_other": "{{count}} دفعة",
+        "places_zero": "{{count}} مكان",
+        "places_one": "مكان واحد",
+        "places_two": "مكانان",
+        "places_few": "{{count}} أماكن",
+        "places_many": "{{count}} مكانًا",
+        "places_other": "{{count}} مكان"
       },
       "cashFlow": {
         "title": "التدفق النقدي",
@@ -329,7 +346,12 @@
         "categoryAbove": "{{category}} أعلى بنسبة {{percent}}% من متوسط 3 أشهر",
         "categoryBelow": "{{category}} أقل بنسبة {{percent}}% من متوسط 3 أشهر",
         "vsAvg": "متوسط 3 أشهر:",
-        "frequentSentence": "سجّلت \"{{title}}\" {{count}} مرة",
+        "frequentSentence_zero": "سجّلت \"{{title}}\" {{count}} مرة",
+        "frequentSentence_one": "سجّلت \"{{title}}\" مرة واحدة",
+        "frequentSentence_two": "سجّلت \"{{title}}\" مرتين",
+        "frequentSentence_few": "سجّلت \"{{title}}\" {{count}} مرات",
+        "frequentSentence_many": "سجّلت \"{{title}}\" {{count}} مرة",
+        "frequentSentence_other": "سجّلت \"{{title}}\" {{count}} مرة",
         "rhythmSentence": "أكثر أيامك إنفاقاً هو {{day}}",
         "shapeSentence": "نصف مشترياتك أقل من"
       },
@@ -342,6 +364,28 @@
         "spentIn": "أُنفق في {{period}}",
         "less": "أقل",
         "more": "أكثر"
+      },
+      "recurring": {
+        "title": "المتكررة",
+        "spentIn": "أُنفق على المتكررة في {{period}}",
+        "subscriptions": "الاشتراكات",
+        "repetitive": "المتكررة",
+        "empty": "لا توجد مصاريف متكررة في هذه الفترة."
+      },
+      "spendingMap": {
+        "title": "خريطة الإنفاق",
+        "showAll": "عرض الكل ({{count}})",
+        "topPlaces": "أعلى الأماكن",
+        "unnamedPlace": "مكان بدون اسم",
+        "offline": "تحتاج الخريطة إلى اتصال بالإنترنت.",
+        "empty": "لا توجد مصاريف بموقع في هذه الفترة.",
+        "entries_zero": "{{count}} عملية",
+        "entries_one": "عملية واحدة",
+        "entries_two": "عمليتان",
+        "entries_few": "{{count}} عمليات",
+        "entries_many": "{{count}} عملية",
+        "entries_other": "{{count}} عملية",
+        "retry": "إعادة المحاولة"
       },
       "pendingNotice_zero": "{{count}} معاملة مجدولة مستبعدة من الإحصائيات",
       "pendingNotice_one": "معاملة مجدولة واحدة مستبعدة من الإحصائيات",
@@ -477,6 +521,10 @@
             "showBalanceOnHome": {
               "label": "إظهار الرصيد في الرئيسية",
               "description": "إظهار رصيدك الإجمالي فوق ملخص الدخل والمصروفات"
+            },
+            "showPaceOnHome": {
+              "label": "عرض تحذيرات وتيرة الميزانية",
+              "description": "عرض الميزانيات التي في طريقها لتجاوز حدها فوق الملخص"
             }
           }
         },
@@ -757,10 +805,12 @@
             "dailyPace_one": "{{amount}}/يوم لمدة يوم واحد",
             "dailyPace_other": "{{amount}}/يوم لمدة {{count}} يوم",
             "dailyPace_zero": "{{amount}}/يوم لمدة {{count}} يوم",
-            "dailyPace_two": "{{amount}}/يوم لمدة {{count}} يوم",
-            "dailyPace_few": "{{amount}}/يوم لمدة {{count}} يوم",
-            "dailyPace_many": "{{amount}}/يوم لمدة {{count}} يوم"
-          }
+            "dailyPace_two": "{{amount}}/يوم لمدة يومين",
+            "dailyPace_few": "{{amount}}/يوم لمدة {{count}} أيام",
+            "dailyPace_many": "{{amount}}/يوم لمدة {{count}} يوماً"
+          },
+          "paceWarning": "بهذا المعدل ستتجاوز الميزانية بمقدار {{amount}}",
+          "paceWarningNamed": "{{name}} في طريقها لتجاوز الحد بمقدار {{amount}}"
         },
         "detail": {
           "title": "ميزانية",
@@ -789,7 +839,11 @@
             "createFailed": "فشل إنشاء الميزانية.",
             "updateFailed": "فشل تحديث الميزانية.",
             "deleteFailed": "فشل حذف الميزانية."
-          }
+          },
+          "paceAlertLabel": "تنبيه وتيرة الإنفاق"
+        },
+        "paceNotification": {
+          "body": "بهذا المعدل ستتجاوز هذه الميزانية بمقدار {{amount}}"
         }
       },
       "loans": {
@@ -819,9 +873,9 @@
           "settled": "مُسوّى",
           "statusPaid": "مدفوع",
           "dueInDays_zero": "يستحق خلال {{count}} يوم",
-          "dueInDays_two": "يستحق خلال {{count}} يوم",
-          "dueInDays_few": "يستحق خلال {{count}} يوم",
-          "dueInDays_many": "يستحق خلال {{count}} يوم"
+          "dueInDays_two": "يستحق خلال يومين",
+          "dueInDays_few": "يستحق خلال {{count}} أيام",
+          "dueInDays_many": "يستحق خلال {{count}} يوماً"
         },
         "form": {
           "nameLabel": "اسم القرض",
@@ -830,7 +884,8 @@
           "descriptionPlaceholder": "ملاحظة اختيارية عن هذا القرض",
           "amountLabel": "المبلغ الأصلي",
           "deleteLabel": "حذف القرض",
-          "dueDateLabel": "تاريخ الاستحقاق"
+          "dueDateLabel": "تاريخ الاستحقاق",
+          "editLabel": "تعديل القرض"
         },
         "detail": {
           "title": "قرض",
@@ -854,7 +909,8 @@
         "initialTransaction": {
           "title": "قرض: {{name}}"
         },
-        "editTitle": "تعديل القرض"
+        "editTitle": "تعديل القرض",
+        "settledSection": "المسددة ({{count}})"
       },
       "tags": {
         "title": "الوسوم",
@@ -883,12 +939,12 @@
           "deleteLabel": "حذف نهائي",
           "deleteSheet": {
             "title": "حذف {{name}} نهائياً؟",
-            "descriptionWithCount_one": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه وإزالته. لا يمكن التراجع عن ذلك.",
+            "descriptionWithCount_one": "يُستخدم هذا الوسم في معاملة واحدة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه وإزالته. لا يمكن التراجع عن ذلك.",
             "descriptionWithCount_other": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
             "descriptionEmpty": "لا يمكن التراجع عن الحذف النهائي لهذا الوسم.",
             "descriptionWithCount_zero": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
-            "descriptionWithCount_two": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
-            "descriptionWithCount_few": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
+            "descriptionWithCount_two": "يُستخدم هذا الوسم في معاملتين. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
+            "descriptionWithCount_few": "يُستخدم هذا الوسم في {{count}} معاملات. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك.",
             "descriptionWithCount_many": "يُستخدم هذا الوسم في {{count}} معاملة. سيؤدي الحذف النهائي إلى إلغاء ارتباطه من جميعها وإزالته. لا يمكن التراجع عن ذلك."
           },
           "toast": {
@@ -912,7 +968,7 @@
           "clearBill": "مسح",
           "summary": "الملخص",
           "addItem": "إضافة عنصر",
-          "generateLoans": "إنشاء القرض التالي"
+          "generateLoans": "سجّل التالي"
         },
         "items": {
           "empty": {
@@ -927,7 +983,13 @@
           "quantity": "المضاعف",
           "quantityDescription": "يُضرب في كل عنصر، مفيد للضريبة",
           "splitEvenly": "تقسيم بالتساوي",
-          "total": "الإجمالي"
+          "total": "الإجمالي",
+          "selectAll": "الكل",
+          "selectNone": "لا أحد",
+          "sameAsLast": "مثل العنصر السابق",
+          "paidBy": "دفعها",
+          "paidByUnset": "اختر من دفع هذا العنصر",
+          "paidByName": "دفعها {{name}}"
         },
         "names": {
           "title": "المشاركون",
@@ -949,17 +1011,35 @@
           "owedToYou": "حصتك",
           "selectAccount": "اختر حساباً",
           "noAccount": "يرجى اختيار حساب أولاً.",
-          "noPayer": "يرجى تحديد من أنت أولاً.",
           "noItems": "أضف عناصر ومشاركين لعرض الملخص.",
           "loanDescription": "تقسيم فاتورة",
           "whoAreYou": {
             "title": "من أنت؟"
-          }
+          },
+          "whoPaid": "من دفع؟",
+          "recordShare": "سجّل حصتي",
+          "youOwe": "عليك دين لهذا الشخص",
+          "owesYou": "مدين لك",
+          "recorded": "تم التسجيل",
+          "loanCreated": "تم إنشاء القرض",
+          "billDone": {
+            "title": "اكتملت الفاتورة",
+            "description": "تم تسجيل كل شيء. هل تريد مسح العناصر لبدء فاتورة جديدة؟ سيبقى المشاركون والحساب.",
+            "keep": "احتفظ بها"
+          },
+          "whoPaidHint": "للعناصر التي ليس لها دافع خاص"
         },
         "clear": {
           "confirm": {
-            "title": "مسح الفاتورة؟",
-            "description": "سيؤدي هذا إلى إزالة جميع العناصر وإعادة تعيين الفاتورة. سيتم الاحتفاظ بالمشاركين."
+            "title": "مسح الفاتورة؟"
+          },
+          "items": {
+            "label": "مسح العناصر",
+            "sublabel": "إزالة العناصر مع الاحتفاظ بالمشاركين والحساب للفاتورة التالية."
+          },
+          "everything": {
+            "label": "مسح كل شيء",
+            "sublabel": "إزالة العناصر والمشاركين والحساب."
           }
         }
       },
@@ -1028,7 +1108,12 @@
         "importConfirm": {
           "title": "استبدال جميع البيانات؟",
           "warning": "سيتم مسح كل ما هو موجود حالياً في التطبيق واستبداله بمحتويات الملف الذي حددته. لا يمكن التراجع عن هذا. للاحتفاظ بنسخة من بياناتك الحالية، ألغِ العملية وصدّر نسخة احتياطية أولاً.",
-          "recordSummary": "{{count}} سجل في {{tables}} جداول",
+          "recordSummary_zero": "{{count}} سجل في {{tables}} جداول",
+          "recordSummary_one": "سجل واحد في {{tables}} جداول",
+          "recordSummary_two": "سجلان في {{tables}} جداول",
+          "recordSummary_few": "{{count}} سجلات في {{tables}} جداول",
+          "recordSummary_many": "{{count}} سجلاً في {{tables}} جداول",
+          "recordSummary_other": "{{count}} سجل في {{tables}} جداول",
           "restoreSettings": "استعادة الإعدادات والملف الشخصي أيضًا",
           "confirm": "استبدال",
           "cancel": "إلغاء"
@@ -1039,6 +1124,7 @@
           "empty": "لا توجد تصديرات بعد",
           "emptyDescription": "ستظهر الملفات المُصدَّرة هنا",
           "saveAs": "حفظ باسم",
+          "import": "استيراد",
           "clearAll": "مسح الكل",
           "remove": "إزالة",
           "clearAllConfirmTitle": "مسح سجل التصدير؟",
@@ -1084,6 +1170,12 @@
         "a11y": {
           "grantNotifications": "منح إذن الإشعارات",
           "permissionWarning": "لم يتم منح إذن الإشعارات"
+        },
+        "paceAlerts": {
+          "label": "تنبيهات وتيرة الميزانية",
+          "description": "نبّهني عندما تتجه ميزانية لتجاوز حدها",
+          "sensitivityLabel": "نبّهني عند تجاوز متوقع بنسبة",
+          "sensitivityValue": "{{percent}}٪"
         }
       },
       "transfers": {
@@ -1149,29 +1241,29 @@
         "unitTitle": "وحدة التكرار",
         "unit": {
           "day_one": "يوم",
-          "day_other": "أيام",
+          "day_other": "يوم",
           "week_one": "أسبوع",
-          "week_other": "أسابيع",
+          "week_other": "أسبوع",
           "month_one": "شهر",
-          "month_other": "أشهر",
+          "month_other": "شهر",
           "year_one": "سنة",
-          "year_other": "سنوات",
-          "day_zero": "أيام",
+          "year_other": "سنة",
+          "day_zero": "يوم",
           "day_two": "أيام",
           "day_few": "أيام",
-          "day_many": "أيام",
-          "week_zero": "أسابيع",
+          "day_many": "يوماً",
+          "week_zero": "أسبوع",
           "week_two": "أسابيع",
           "week_few": "أسابيع",
-          "week_many": "أسابيع",
-          "month_zero": "أشهر",
+          "week_many": "أسبوعاً",
+          "month_zero": "شهر",
           "month_two": "أشهر",
           "month_few": "أشهر",
-          "month_many": "أشهر",
-          "year_zero": "سنوات",
+          "month_many": "شهراً",
+          "year_zero": "سنة",
           "year_two": "سنوات",
           "year_few": "سنوات",
-          "year_many": "سنوات"
+          "year_many": "سنةً"
         },
         "until": "حتى",
         "forever": "للأبد",
@@ -1321,6 +1413,7 @@
         "unitPrice": "سعر الوحدة",
         "quantity": "الكمية",
         "total": "مجموع العناصر",
+        "totalWithCount": "مجموع العناصر · {{units}}",
         "a11y": {
           "count_zero": "لا عناصر",
           "count_one": "عنصر واحد",
@@ -1330,6 +1423,7 @@
           "count_other": "{{count}} عنصر",
           "added": "تمت إضافة {{name}}",
           "addRecent": "إضافة {{name}}، {{price}}",
+          "hideRecent": "إخفاء {{name}} من الأخيرة",
           "recentAdded_zero": "",
           "recentAdded_one": "، أُضيف {{count}}",
           "recentAdded_two": "، أُضيف {{count}}",
@@ -1343,6 +1437,7 @@
           "remove": "إزالة العنصر"
         },
         "recent": "الأخيرة",
+        "editRecent": "تعديل",
         "newPlaceholder": "أضف عنصراً",
         "needName": "أضف اسماً",
         "needPrice": "أضف سعراً",
@@ -1482,15 +1577,15 @@
         "deleteLabel": "حذف نهائي",
         "deleteSheet": {
           "title": "حذف {{name}}؟",
-          "descriptionWithCount_one": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة من هذه المعاملة وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
+          "descriptionWithCount_one": "تُستخدم هذه الفئة في معاملة واحدة. سيؤدي الحذف إلى إزالة الفئة من هذه المعاملة وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
           "descriptionWithCount_other": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
           "descriptionBudgets_one": "تستخدم الميزانية {{names}} هذه الفئة كفئتها الوحيدة وسيتم إيقافها حتى تضيف إليها فئة.",
           "descriptionBudgets_other": "تستخدم الميزانيات {{names}} هذه الفئة كفئتها الوحيدة وسيتم إيقافها حتى تضيف فئة لكل منها.",
           "deleteAnyway": "احذف على أي حال",
           "descriptionEmpty": "لا يمكن التراجع عن حذف هذه الفئة.",
           "descriptionWithCount_zero": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
-          "descriptionWithCount_two": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
-          "descriptionWithCount_few": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
+          "descriptionWithCount_two": "تُستخدم هذه الفئة في معاملتين. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
+          "descriptionWithCount_few": "تُستخدم هذه الفئة في {{count}} معاملات. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
           "descriptionWithCount_many": "تُستخدم هذه الفئة في {{count}} معاملة. سيؤدي الحذف إلى إزالة الفئة منها وستصبح غير مصنفة. لا يمكن التراجع عن ذلك.",
           "descriptionBudgets_zero": "تستخدم الميزانيات {{names}} هذه الفئة كفئتها الوحيدة وسيتم إيقافها حتى تضيف فئة لكل منها.",
           "descriptionBudgets_two": "تستخدم الميزانيات {{names}} هذه الفئة كفئتها الوحيدة وسيتم إيقافها حتى تضيف فئة لكل منها.",
@@ -1543,39 +1638,39 @@
         "accountCount": "{{count}} حساب",
         "categories": "الفئات",
         "categoryCount_one": "فئة واحدة",
-        "categoryCount_other": "{{count}} فئات",
+        "categoryCount_other": "{{count}} فئة",
         "tags": "الوسوم",
         "tagCount_one": "وسم واحد",
-        "tagCount_other": "{{count}} وسوم",
+        "tagCount_other": "{{count}} وسم",
         "type": "النوع",
         "allTypes": "جميع الأنواع",
-        "typeCount_one": "{{count}} نوع",
+        "typeCount_one": "نوع واحد",
         "typeCount_other": "{{count}} أنواع",
         "currency": "العملة",
         "allCurrencies": "جميع العملات",
         "currencyCount_one": "عملة واحدة",
-        "currencyCount_other": "{{count}} عملات",
+        "currencyCount_other": "{{count}} عملة",
         "attachments": "المرفقات",
         "pendingStatus": "حالة الجدولة",
         "thisMonth": "هذا الشهر",
         "untitled": "بدون عنوان",
         "typeCount": "عدد النوع",
-        "categoryCount_zero": "{{count}} فئات",
-        "categoryCount_two": "{{count}} فئات",
+        "categoryCount_zero": "{{count}} فئة",
+        "categoryCount_two": "فئتان",
         "categoryCount_few": "{{count}} فئات",
-        "categoryCount_many": "{{count}} فئات",
-        "tagCount_zero": "{{count}} وسوم",
-        "tagCount_two": "{{count}} وسوم",
+        "categoryCount_many": "{{count}} فئة",
+        "tagCount_zero": "{{count}} وسم",
+        "tagCount_two": "وسمان",
         "tagCount_few": "{{count}} وسوم",
-        "tagCount_many": "{{count}} وسوم",
-        "typeCount_zero": "{{count}} أنواع",
-        "typeCount_two": "{{count}} أنواع",
+        "tagCount_many": "{{count}} وسماً",
+        "typeCount_zero": "{{count}} نوع",
+        "typeCount_two": "نوعان",
         "typeCount_few": "{{count}} أنواع",
-        "typeCount_many": "{{count}} أنواع",
-        "currencyCount_zero": "{{count}} عملات",
-        "currencyCount_two": "{{count}} عملات",
+        "typeCount_many": "{{count}} نوعاً",
+        "currencyCount_zero": "{{count}} عملة",
+        "currencyCount_two": "عملتان",
         "currencyCount_few": "{{count}} عملات",
-        "currencyCount_many": "{{count}} عملات"
+        "currencyCount_many": "{{count}} عملة"
       },
       "attachmentOptions": {
         "has": "بها مرفقات",
@@ -1695,11 +1790,11 @@
     },
     "categoryRow": {
       "transactionCount_one": "معاملة واحدة",
-      "transactionCount_other": "{{count}} معاملات",
-      "transactionCount_zero": "{{count}} معاملات",
-      "transactionCount_two": "{{count}} معاملات",
+      "transactionCount_other": "{{count}} معاملة",
+      "transactionCount_zero": "{{count}} معاملة",
+      "transactionCount_two": "معاملتان",
       "transactionCount_few": "{{count}} معاملات",
-      "transactionCount_many": "{{count}} معاملات"
+      "transactionCount_many": "{{count}} معاملة"
     },
     "searchInput": {
       "placeholder": "بحث..."
@@ -1842,5 +1937,9 @@
     "thisDay": "هذا {{day}}",
     "lastDay": "آخر {{day}}",
     "nextDay": "{{day}} القادم"
+  },
+  "notificationChannels": {
+    "transactionReminders": "تذكيرات المعاملات",
+    "budgetAlerts": "تنبيهات الميزانية"
   }
 }

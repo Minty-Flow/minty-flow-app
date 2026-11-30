@@ -1,7 +1,5 @@
 # Project Structure
 
-Generated on: 2026-11-12T13:32:07.317Z
-
 ```
 ./
 ├── __tests__/
@@ -18,6 +16,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │       ├── transfer-rate.test.ts
 │   │   │       └── with-primary-account.test.ts
 │   │   ├── date-range-presets.test.ts
+│   │   ├── icon-map.test.ts
 │   │   └── transaction-form-payload.test.ts
 │   ├── constants/
 │   │   ├── category-presets.test.ts
@@ -28,10 +27,17 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── backup-settings.test.ts
 │   │   │   └── post-import-repairs.test.ts
 │   │   ├── drizzle/
-│   │   │   └── read-models/
-│   │   │       ├── recent-items.test.ts
-│   │   │       ├── stats-data.test.ts
-│   │   │       └── trash-by-deletion-date.test.ts
+│   │   │   ├── read-models/
+│   │   │   │   ├── budget-spend-query.test.ts
+│   │   │   │   ├── list-conditions.test.ts
+│   │   │   │   ├── list-relations.test.ts
+│   │   │   │   ├── query-plans.test.ts
+│   │   │   │   ├── recent-items.test.ts
+│   │   │   │   ├── stats-data.test.ts
+│   │   │   │   ├── stats-extras-data.test.ts
+│   │   │   │   ├── transaction-row-reuse.test.ts
+│   │   │   │   └── trash-by-deletion-date.test.ts
+│   │   │   └── without-change-events.test.ts
 │   │   ├── migrations/
 │   │   │   └── rescale-low-price-crypto.test.ts
 │   │   ├── services/
@@ -40,10 +46,13 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── balance-service.test.ts
 │   │   │   ├── budget-category-delete.test.ts
 │   │   │   ├── budget-period-bounds.test.ts
+│   │   │   ├── bulk-delete-change-events.test.ts
 │   │   │   ├── category-delete.test.ts
 │   │   │   ├── category-move.test.ts
 │   │   │   ├── color-clear.test.ts
+│   │   │   ├── confirm-many.test.ts
 │   │   │   ├── delete-recurring-keep-paid.test.ts
+│   │   │   ├── destroy-account-large-history.test.ts
 │   │   │   ├── destroy-account-transfer-partner.test.ts
 │   │   │   ├── destroy-account-with-loans.test.ts
 │   │   │   ├── destroy-attachment-files.test.ts
@@ -51,6 +60,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── edit-transfer-validation.test.ts
 │   │   │   ├── empty-trash.test.ts
 │   │   │   ├── import-recovery.test.ts
+│   │   │   ├── insert-backup-data.test.ts
 │   │   │   ├── loan-hold-guard.test.ts
 │   │   │   ├── loan-type-switch.test.ts
 │   │   │   ├── pending-transfer.test.ts
@@ -64,18 +74,26 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── trash-auto-purge.test.ts
 │   │   │   └── trashed-transactions-read-only.test.ts
 │   │   ├── utils/
-│   │   │   └── get-balance-delta.test.ts
+│   │   │   ├── change-batcher.test.ts
+│   │   │   ├── get-balance-delta.test.ts
+│   │   │   └── result-cache.test.ts
 │   │   ├── commit-events.test.ts
 │   │   └── transaction-nesting.test.ts
 │   ├── helpers/
 │   │   ├── create-test-db.test.ts
 │   │   └── create-test-db.ts
 │   ├── i18n/
-│   │   └── language.constants.test.ts
+│   │   ├── language.constants.test.ts
+│   │   └── plural-rules.test.ts
+│   ├── plugins/
+│   │   └── with-android-release-apks.test.ts
 │   ├── schemas/
 │   │   ├── accounts.schema.test.ts
 │   │   └── budgets.schema.test.ts
+│   ├── scripts/
+│   │   └── generate-perf-data.test.ts
 │   ├── services/
+│   │   ├── auto-confirmation-service.test.ts
 │   │   ├── currency-registry.test.ts
 │   │   ├── exchange-rate-sources.test.ts
 │   │   ├── exchange-rates.test.ts
@@ -83,18 +101,23 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   ├── stores/
 │   │   ├── bill-splitter.store.test.ts
 │   │   ├── export-history.store.test.ts
-│   │   └── onboarding.store.test.ts
+│   │   ├── onboarding.store.test.ts
+│   │   └── whats-new.store.test.ts
 │   └── utils/
 │       ├── account-balances.test.ts
 │       ├── chart-path.test.ts
 │       ├── csv.test.ts
+│       ├── detail-totals.test.ts
+│       ├── device-calendar.test.ts
 │       ├── live-progress.test.ts
 │       ├── local-day-key.test.ts
 │       ├── money.test.ts
+│       ├── pace-alert.test.ts
 │       ├── planning-progress.test.ts
 │       ├── profile-image.test.ts
 │       ├── recurrence.test.ts
 │       ├── stats-date-range.test.ts
+│       ├── tab-highlight.test.ts
 │       ├── timestamp-scheduler.test.ts
 │       └── transaction-list-filters.test.ts
 ├── .github/
@@ -130,15 +153,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   ├── domain.md
 │   │   ├── issue-tracker.md
 │   │   └── triage-labels.md
-│   ├── superpowers/
-│   │   ├── plans/
-│   │   │   ├── 2026-08-30-transaction-kind-slice-1.md
-│   │   │   └── 2026-08-30-transaction-kind-slice-2.md
-│   │   └── specs/
-│   │       └── 2026-08-30-transaction-form-kind-redesign-design.md
-│   ├── bottom-sheet-migration.md
 │   ├── post-release-drizzle-architecture-plan.md
-│   ├── stats-recurring-spending-map-plan.md
 │   └── STRUCTURE.md
 ├── drizzle/
 │   ├── meta/
@@ -150,7 +165,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   ├── 0004_snapshot.json
 │   │   ├── 0005_snapshot.json
 │   │   ├── 0006_snapshot.json
-│   │   └── 0007_snapshot.json
+│   │   ├── 0007_snapshot.json
+│   │   └── 0008_snapshot.json
 │   ├── 0000_safe_maximus.sql
 │   ├── 0001_deep_daredevil.sql
 │   ├── 0002_famous_bastion.sql
@@ -159,9 +175,13 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   ├── 0005_align_loan_row_kind.sql
 │   ├── 0006_transaction_items.sql
 │   ├── 0007_rescale_low_price_crypto.sql
+│   ├── 0008_transaction_state_indexes.sql
 │   ├── migrations.d.ts
 │   └── migrations.js
+├── metro/
+│   └── zod-locales.js
 ├── plugins/
+│   ├── with-android-release-apks.mts
 │   └── with-android-release-signing.mts
 ├── scripts/
 │   ├── checks/
@@ -170,8 +190,10 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   └── verify-transaction-kind.mts
 │   ├── check-missing-i18n-keys.mts
 │   ├── check-number-formatting.mts
+│   ├── ensure-dev-android.mts
 │   ├── find-unused-styles.mts
 │   ├── generate-icon-barrel.mts
+│   ├── generate-perf-data.mts
 │   └── generate-structure.mts
 ├── src/
 │   ├── app/
@@ -257,6 +279,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── index.tsx
 │   │   │   ├── insights.tsx
 │   │   │   ├── net-worth.tsx
+│   │   │   ├── recurring.tsx
+│   │   │   ├── spending-map.tsx
 │   │   │   └── wrapped.tsx
 │   │   ├── transaction/
 │   │   │   └── [id].tsx
@@ -287,6 +311,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── account-type-inline.tsx
 │   │   │   ├── total-balance.styles.ts
 │   │   │   └── total-balance.tsx
+│   │   ├── backup/
+│   │   │   └── use-backup-import.tsx
 │   │   ├── bill-splitter/
 │   │   │   ├── add-name-sheet.tsx
 │   │   │   └── bill-item-card.tsx
@@ -296,7 +322,10 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   │   ├── budget-modify-content.tsx
 │   │   │   │   ├── budget-modify.styles.ts
 │   │   │   │   └── types.ts
-│   │   │   └── budget-card.tsx
+│   │   │   ├── budget-card.tsx
+│   │   │   ├── budget-pace-sync.tsx
+│   │   │   ├── home-pace-alerts.tsx
+│   │   │   └── pace-warning.tsx
 │   │   ├── calendar-format/
 │   │   │   └── date-format-sheet.tsx
 │   │   ├── categories/
@@ -389,6 +418,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   │   ├── insights-section.tsx
 │   │   │   │   ├── net-worth-card.tsx
 │   │   │   │   ├── pace-card.tsx
+│   │   │   │   ├── recurring-card.tsx
+│   │   │   │   ├── spending-map-card.tsx
 │   │   │   │   ├── stat-card.tsx
 │   │   │   │   ├── top-categories-card.tsx
 │   │   │   │   └── wrapped-card.tsx
@@ -400,6 +431,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── rhythm-insight-card.tsx
 │   │   │   ├── sankey-flow.tsx
 │   │   │   ├── spending-heatmap.tsx
+│   │   │   ├── spending-map.tsx
 │   │   │   ├── stats-category-pie.tsx
 │   │   │   ├── stats-currency-toggle.tsx
 │   │   │   ├── stats-detail-shell.tsx
@@ -469,6 +501,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   │   ├── on-kind-change.ts
 │   │   │   │   ├── recurrence-card.tsx
 │   │   │   │   ├── recurrence-unit-sheet.tsx
+│   │   │   │   ├── save-transaction.ts
 │   │   │   │   ├── step-button.tsx
 │   │   │   │   ├── tag-picker-sheet.tsx
 │   │   │   │   ├── transaction-top-tabs.tsx
@@ -489,15 +522,16 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   │   └── transaction-item-right.tsx
 │   │   │   ├── upcoming-transactions-section/
 │   │   │   │   ├── index.tsx
+│   │   │   │   ├── parts.tsx
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── upcoming-transactions-section.styles.ts
-│   │   │   │   ├── use-app-foreground.ts
-│   │   │   │   └── utils.ts
+│   │   │   │   └── use-app-foreground.ts
 │   │   │   ├── attachment-preview-modal.tsx
 │   │   │   ├── delete-recurring-sheet.tsx
 │   │   │   ├── edit-recurring-sheet.tsx
 │   │   │   ├── location-picker-modal.tsx
 │   │   │   ├── notes-modal.tsx
+│   │   │   ├── transaction-row.tsx
 │   │   │   └── transaction-section-list.tsx
 │   │   ├── ui/
 │   │   │   ├── date-time-picker/
@@ -509,6 +543,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── activity-indicator-minty.tsx
 │   │   │   ├── bottom-sheet.tsx
 │   │   │   ├── button.tsx
+│   │   │   ├── checkbox.ios.tsx
+│   │   │   ├── checkbox.styles.ts
 │   │   │   ├── checkbox.tsx
 │   │   │   ├── chevron-icon.tsx
 │   │   │   ├── chips.tsx
@@ -517,22 +553,28 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── info-banner.tsx
 │   │   │   ├── input.tsx
 │   │   │   ├── list-item.tsx
+│   │   │   ├── new-badge.tsx
 │   │   │   ├── permission-banner.tsx
 │   │   │   ├── pressable.tsx
 │   │   │   ├── separator.tsx
 │   │   │   ├── sheet-icon-header.tsx
 │   │   │   ├── single-select-item.tsx
+│   │   │   ├── switch.ios.tsx
 │   │   │   ├── switch.tsx
+│   │   │   ├── tall-sheet.android.tsx
+│   │   │   ├── tall-sheet.tsx
 │   │   │   ├── text.tsx
 │   │   │   ├── toast.tsx
 │   │   │   ├── tooltip.tsx
-│   │   │   └── view.tsx
+│   │   │   ├── view.tsx
+│   │   │   └── web-view.tsx
 │   │   ├── action-choice-sheet.tsx
 │   │   ├── action-item.tsx
 │   │   ├── app-lock-gate.tsx
 │   │   ├── color-variant-inline.tsx
 │   │   ├── confirm-sheet.tsx
 │   │   ├── data-card.tsx
+│   │   ├── development-notice.tsx
 │   │   ├── dynamic-icon.tsx
 │   │   ├── external-link.tsx
 │   │   ├── filter-toggle-button.tsx
@@ -560,6 +602,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   ├── constants/
 │   │   ├── app-data.ts
 │   │   ├── fab-button.ts
+│   │   ├── list-window.ts
+│   │   ├── maplibre.ts
 │   │   ├── minty-icons-selection.ts
 │   │   ├── notification-channels.ts
 │   │   ├── pre-sets-accounts.ts
@@ -578,18 +622,24 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── read-models/
 │   │   │   │   ├── account-read-model.ts
 │   │   │   │   ├── budget-read-model.ts
+│   │   │   │   ├── budget-spend-query.ts
+│   │   │   │   ├── category-counts-query.ts
 │   │   │   │   ├── category-read-model.ts
 │   │   │   │   ├── entity-read-model.ts
 │   │   │   │   ├── goal-read-model.ts
+│   │   │   │   ├── list-conditions.ts
+│   │   │   │   ├── list-totals-read-model.ts
 │   │   │   │   ├── loan-read-model.ts
 │   │   │   │   ├── progress-read-model.ts
 │   │   │   │   ├── stats-data.ts
+│   │   │   │   ├── stats-extras-data.ts
 │   │   │   │   ├── stats-read-model.ts
 │   │   │   │   ├── tag-read-model.ts
 │   │   │   │   ├── transaction-item-read-model.ts
 │   │   │   │   └── transaction-read-model.ts
 │   │   │   ├── db.ts
-│   │   │   └── schema.ts
+│   │   │   ├── schema.ts
+│   │   │   └── use-live-query.ts
 │   │   ├── mappers/
 │   │   │   ├── account.mapper.ts
 │   │   │   ├── category.mapper.ts
@@ -601,19 +651,26 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── category-service.ts
 │   │   │   ├── data-management-service.ts
 │   │   │   ├── goal-service.ts
+│   │   │   ├── ledger-rows.ts
 │   │   │   ├── ledger-service.ts
 │   │   │   ├── loan-service.ts
+│   │   │   ├── recurring-instance-service.ts
 │   │   │   ├── recurring-transaction-service.ts
-│   │   │   └── tag-service.ts
+│   │   │   ├── tag-service.ts
+│   │   │   └── trash-service.ts
 │   │   ├── types/
 │   │   │   └── rows.ts
 │   │   ├── utils/
 │   │   │   ├── attachment-files.ts
+│   │   │   ├── change-batcher.ts
 │   │   │   ├── generate-id.ts
 │   │   │   ├── get-balance-delta.ts
 │   │   │   ├── has-attachments-from-extra.ts
 │   │   │   ├── import-snapshot.ts
-│   │   │   └── recurring-template-refs.ts
+│   │   │   ├── recurring-template-refs.ts
+│   │   │   ├── result-cache.ts
+│   │   │   └── reuse-rows.ts
+│   │   ├── change-events.ts
 │   │   ├── commit-events.ts
 │   │   ├── db.ts
 │   │   ├── pending-migrations.ts
@@ -626,10 +683,13 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   ├── hooks/
 │   │   ├── exchange-rates-editor.reducer.ts
 │   │   ├── use-balance-before.ts
+│   │   ├── use-budget-pace-alert-sync.ts
+│   │   ├── use-budget-pace.ts
 │   │   ├── use-debounced-callback.ts
 │   │   ├── use-import-recovery.ts
 │   │   ├── use-loan-term-reconcile.ts
 │   │   ├── use-modify-route-loader.ts
+│   │   ├── use-month-account-totals.ts
 │   │   ├── use-navigation-guard.ts
 │   │   ├── use-notification-sync.ts
 │   │   ├── use-onboarding-resume.ts
@@ -638,6 +698,7 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   ├── use-profile-image.ts
 │   │   ├── use-recurring-rule.ts
 │   │   ├── use-retention-cleanup.ts
+│   │   ├── use-screen-transition-done.ts
 │   │   ├── use-scroll-into-view.ts
 │   │   ├── use-shake-listener.ts
 │   │   ├── use-sheet-open-key.ts
@@ -650,7 +711,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   │   ├── ar.json
 │   │   │   └── en.json
 │   │   ├── config.ts
-│   │   └── language.constants.ts
+│   │   ├── language.constants.ts
+│   │   └── plural-rules.ts
 │   ├── schemas/
 │   │   ├── accounts.schema.ts
 │   │   ├── budgets.schema.ts
@@ -669,11 +731,14 @@ Generated on: 2026-11-12T13:32:07.317Z
 │   │   ├── android-sound.store.ts
 │   │   ├── app-lock.store.ts
 │   │   ├── bill-splitter.store.ts
+│   │   ├── budget-pace.store.ts
+│   │   ├── budgets-on-pace.store.ts
 │   │   ├── button-placement.store.ts
 │   │   ├── calendar-format.store.ts
 │   │   ├── development-notice.store.ts
 │   │   ├── exchange-rates-preferences.store.ts
 │   │   ├── export-history.store.ts
+│   │   ├── hidden-recent-items.store.ts
 │   │   ├── language.store.ts
 │   │   ├── money-formatting.store.ts
 │   │   ├── notification.store.ts
@@ -728,6 +793,8 @@ Generated on: 2026-11-12T13:32:07.317Z
 │       ├── attachments.ts
 │       ├── chart-path.ts
 │       ├── csv.ts
+│       ├── detail-totals.ts
+│       ├── device-calendar.ts
 │       ├── device-locale.ts
 │       ├── file-icon.ts
 │       ├── format-file-size.ts
@@ -741,23 +808,28 @@ Generated on: 2026-11-12T13:32:07.317Z
 │       ├── notify-format-change.ts
 │       ├── number-format.ts
 │       ├── open-file.ts
+│       ├── pace-alert.ts
 │       ├── parse-math-expression.ts
 │       ├── pending-transactions.ts
 │       ├── planning-progress.ts
 │       ├── profile-image.ts
 │       ├── recurrence.ts
 │       ├── reload-app.ts
+│       ├── splash.ts
 │       ├── stats-date-range.ts
 │       ├── string-utils.ts
+│       ├── tab-highlight.ts
 │       ├── time-utils.ts
 │       ├── timestamp-scheduler.ts
 │       ├── toast.ts
-│       └── transaction-list-utils.ts
+│       ├── transaction-list-utils.ts
+│       └── transaction-summary.ts
 ├── .env.local
 ├── .env.local.example
 ├── .gitignore
 ├── .nvmrc
 ├── .svgrrc
+├── app.config.ts
 ├── app.json
 ├── babel.config.js
 ├── biome.json

@@ -16,13 +16,15 @@ import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { AppData } from "~/constants/app-data"
 import type { TranslationKey } from "~/i18n/config"
-import { useWhatsNewStore } from "~/stores/whats-new.store"
+import { type NewFeature, useWhatsNewStore } from "~/stores/whats-new.store"
 
 interface SettingsItem {
   titleKey: TranslationKey
   route: Href
   icon: IconSvgName
   soon?: boolean
+  /** The "New" badge this row carries until that feature is opened. */
+  newFeature?: NewFeature
 }
 
 interface SettingsGroup {
@@ -68,6 +70,7 @@ const settingsGroups: SettingsGroup[] = [
         titleKey: "screens.settings.billSplitter.title",
         route: "/settings/bill-splitter",
         icon: "page-break-outline",
+        newFeature: "bill-splitter-payers",
       },
     ],
   },
@@ -103,6 +106,8 @@ const settingsGroups: SettingsGroup[] = [
         titleKey: "screens.settings.preferences.title",
         route: "/settings/preferences",
         icon: "puzzle-outline",
+        // Leads to Preferences > Home screen.
+        newFeature: "home-budget-pace",
       },
       {
         titleKey: "screens.settings.backup.title",
@@ -121,11 +126,11 @@ const settingsGroups: SettingsGroup[] = [
 export default function SettingsScreen() {
   const router = useRouter()
   const { t } = useTranslation()
-  const homeScreenSeen = useWhatsNewStore((s) => s.homeScreenSeen)
+  const seen = useWhatsNewStore((s) => s.seen)
 
   return (
     <ScrollView
-      style={settingsStyles.screen}
+      style={[settingsStyles.screen, styles.screen]}
       contentContainerStyle={styles.content}
     >
       {/* Header */}
@@ -150,7 +155,7 @@ export default function SettingsScreen() {
               title={t(item.titleKey)}
               onPress={() => router.push(item.route)}
               soon={item.soon}
-              isNew={item.route === "/settings/preferences" && !homeScreenSeen}
+              isNew={!!item.newFeature && !seen.includes(item.newFeature)}
             />
           ))}
         </SettingsSection>
@@ -190,8 +195,14 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
+  // On the scroll view, not its content, so scrolled rows stop below the
+  // status bar.
+  screen: {
+    marginTop: rt.insets.top,
+  },
   content: {
-    marginVertical: 50,
+    marginTop: 12,
+    marginBottom: 50,
     paddingBottom: 150,
   },
   footer: {

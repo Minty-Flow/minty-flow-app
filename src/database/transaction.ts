@@ -21,6 +21,11 @@ export type DbTransaction = Parameters<
  */
 let txDepth = 0
 
+/** True while a write transaction has begun and not yet settled. */
+export function isTransactionOpen(): boolean {
+  return txDepth > 0
+}
+
 /**
  * Drizzle's expo-sqlite transactions are synchronous: a callback that returns
  * a promise would commit before its awaited work runs, and the global depth
@@ -113,16 +118,21 @@ export async function runInAsyncTransaction<T>(
   }
 
   return enqueueWrite(async () => {
+    // BEGIN sits outside the inner try so a failed BEGIN neither triggers a
+    // ROLLBACK nor leaks txDepth; a leaked count would make every later write
+    // skip the queue and run unwrapped.
     txDepth++
-    drizzleDb.run(sql.raw("BEGIN"))
     try {
-      const result = await fn(db)
-      drizzleDb.run(sql.raw("COMMIT"))
-      emitWriteCommitted(name)
-      return result
-    } catch (error) {
-      drizzleDb.run(sql.raw("ROLLBACK"))
-      throw error
+      drizzleDb.run(sql.raw("BEGIN"))
+      try {
+        const result = await fn(db)
+        drizzleDb.run(sql.raw("COMMIT"))
+        emitWriteCommitted(name)
+        return result
+      } catch (error) {
+        drizzleDb.run(sql.raw("ROLLBACK"))
+        throw error
+      }
     } finally {
       txDepth--
     }

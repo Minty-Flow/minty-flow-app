@@ -5,13 +5,13 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   lte,
   or,
   type SQL,
   sql,
 } from "drizzle-orm"
-import { useLiveQuery } from "drizzle-orm/expo-sqlite"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import { mapAccount } from "~/database/mappers/account.mapper"
 import { mapCategory } from "~/database/mappers/category.mapper"
@@ -27,6 +27,7 @@ import type { Account } from "~/types/accounts"
 import type { Category } from "~/types/categories"
 import type { Transaction, TransactionItem } from "~/types/transactions"
 
+import { createRowReuser } from "../../utils/reuse-rows"
 import { drizzleDb } from "../db"
 import {
   accounts,
@@ -36,15 +37,27 @@ import {
   transactionTags,
   transfers,
 } from "../schema"
+import { useLiveQuery, useLiveRead } from "../use-live-query"
+import {
+  LIST_SCOPE_TABLES,
+  type ListScope,
+  listConditions,
+} from "./list-conditions"
+
+/**
+ * The account of a listed transaction. Balance changes do not refresh a row,
+ * so read balances from the account read models instead.
+ */
+export type RowRelatedAccount = Omit<Account, "balance" | "updatedAt">
 
 export interface TransactionWithRelations extends Transaction {
-  account: Account | undefined
+  account: RowRelatedAccount | undefined
   category: Category | undefined
   isTransfer: boolean
   transferId: string | null
   transferGroupId: string | null
   relatedAccountId: string | null
-  relatedAccount: Account | undefined
+  relatedAccount: RowRelatedAccount | undefined
   conversionRate: number | null
   /**
    * Amount of the transfer's debit leg, in the source account's currency,
@@ -66,9 +79,13 @@ export interface TransactionFilters {
   loanId?: string
   goalId?: string
   budgetId?: string
+  /** Only rows spawned by a recurring rule. */
+  recurringOnly?: boolean
   isPending?: boolean
   deletedOnly?: boolean
   includeDeleted?: boolean
+  /** Filters and search applied in SQL; the fields above except `from`/`to` are then ignored. */
+  list?: ListScope
   limit?: number
   offset?: number
 }
@@ -173,6 +190,9 @@ function stableFilterHash(filters: TransactionFilters): string {
 }
 
 function getConditions(filters: TransactionFilters): SQL[] {
+  if (filters.list) {
+    return listConditions(filters.from, filters.to, filters.list)
+  }
   const conditions: SQL[] = filters.includeDeleted
     ? []
     : [eq(transactions.isDeleted, filters.deletedOnly ? 1 : 0)]
@@ -195,6 +215,8 @@ function getConditions(filters: TransactionFilters): SQL[] {
   if (filters.goalId) conditions.push(eq(transactions.goalId, filters.goalId))
   if (filters.budgetId)
     conditions.push(eq(transactions.budgetId, filters.budgetId))
+  if (filters.recurringOnly)
+    conditions.push(isNotNull(transactions.recurringId))
   return conditions
 }
 
@@ -296,22 +318,47 @@ function hydrateTransactionRows({
   })
 }
 
+// Every write to an account moves its balance; rows do not show it.
+const UNSHOWN_ACCOUNT_FIELDS = new Set(["balance", "updatedAt"])
+
+export function createTransactionRowReuser() {
+  return createRowReuser<TransactionWithRelations>({
+    account: UNSHOWN_ACCOUNT_FIELDS,
+    relatedAccount: UNSHOWN_ACCOUNT_FIELDS,
+  })
+}
+
 /**
- * The six queries a hydrated transaction list needs, shared by the live hook
- * and the one-off loader. Tags, items and transfers are scoped to the loaded
- * transactions with a subquery (not an id list, which would hit SQLite's
- * bound-variable limit).
+ * Tags, items and transfers of exactly these transactions. The ids go in as one
+ * JSON parameter, because SQLite caps the number of parameters, and so a search
+ * runs once: for the rows, not again for each relation.
  */
-function buildTransactionQueries(filters: TransactionFilters) {
+function buildRelationQueries(ids: string[]) {
+  const loaded = sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`
+  return {
+    tags: drizzleDb
+      .select(tagSelection)
+      .from(transactionTags)
+      .where(sql`${transactionTags.transactionId} IN ${loaded}`),
+    items: drizzleDb
+      .select(itemSelection)
+      .from(transactionItems)
+      .where(sql`${transactionItems.transactionId} IN ${loaded}`),
+    transfers: drizzleDb
+      .select(transferSelection)
+      .from(transfers)
+      .where(
+        or(
+          sql`${transfers.fromTransactionId} IN ${loaded}`,
+          sql`${transfers.toTransactionId} IN ${loaded}`,
+        ),
+      ),
+  }
+}
+
+/** The queries a hydrated transaction list needs. */
+export function buildTransactionQueries(filters: TransactionFilters) {
   const conditions = getConditions(filters)
-  const matching = () =>
-    drizzleDb
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(desc(transactions.transactionDate), desc(transactions.createdAt))
-      .limit(filters.limit ?? -1)
-      .offset(filters.offset ?? 0)
   return {
     rows: drizzleDb
       .select(txSelection)
@@ -322,23 +369,20 @@ function buildTransactionQueries(filters: TransactionFilters) {
       .offset(filters.offset ?? 0),
     accounts: drizzleDb.select(accountSelection).from(accounts),
     categories: drizzleDb.select(categorySelection).from(categories),
-    tags: drizzleDb
-      .select(tagSelection)
-      .from(transactionTags)
-      .where(inArray(transactionTags.transactionId, matching())),
-    items: drizzleDb
-      .select(itemSelection)
-      .from(transactionItems)
-      .where(inArray(transactionItems.transactionId, matching())),
-    transfers: drizzleDb
-      .select(transferSelection)
-      .from(transfers)
-      .where(
-        or(
-          inArray(transfers.fromTransactionId, matching()),
-          inArray(transfers.toTransactionId, matching()),
-        ),
-      ),
+  }
+}
+
+/** The matching rows and their relations, read together so they agree. */
+function readRowsWithRelations(
+  query: ReturnType<typeof buildTransactionQueries>["rows"],
+) {
+  const rows: RowTransaction[] = query.all()
+  const related = buildRelationQueries(rows.map((row) => row.id))
+  return {
+    rows,
+    tagRows: related.tags.all(),
+    itemRows: related.items.all(),
+    transferRows: related.transfers.all(),
   }
 }
 
@@ -348,60 +392,43 @@ export function useTransactions(filters: TransactionFilters): {
 } {
   const filterHash = stableFilterHash(filters)
   const queries = buildTransactionQueries(filters)
-  const transactionsResult = useLiveQuery(queries.rows, [filterHash])
+  const listResult = useLiveRead(
+    () => readRowsWithRelations(queries.rows),
+    // Filtering in SQL makes the rows depend on the scope's tables too.
+    filters.list
+      ? [transactions, ...LIST_SCOPE_TABLES]
+      : [transactions, transactionTags, transactionItems, transfers],
+    [filterHash],
+  )
   const accountsResult = useLiveQuery(queries.accounts)
   const categoriesResult = useLiveQuery(queries.categories)
-  // Restores and re-dates rewrite only `transactions`; re-load the relation
-  // rows whenever the main result changes so tags/transfers are not stale.
-  const tagLinksResult = useLiveQuery(queries.tags, [
-    filterHash,
-    transactionsResult.updatedAt,
-  ])
-  const itemsResult = useLiveQuery(queries.items, [
-    filterHash,
-    transactionsResult.updatedAt,
-  ])
-  const transfersResult = useLiveQuery(queries.transfers, [
-    filterHash,
-    transactionsResult.updatedAt,
-  ])
 
+  const [reuseRows] = useState(createTransactionRowReuser)
   const items = useMemo(
     () =>
-      hydrateTransactionRows({
-        rows: transactionsResult.data,
-        accountRows: accountsResult.data,
-        categoryRows: categoriesResult.data,
-        tagRows: tagLinksResult.data,
-        itemRows: itemsResult.data,
-        transferRows: transfersResult.data,
-      }),
-    [
-      transactionsResult.data,
-      accountsResult.data,
-      categoriesResult.data,
-      tagLinksResult.data,
-      itemsResult.data,
-      transfersResult.data,
-    ],
+      reuseRows(
+        hydrateTransactionRows({
+          rows: listResult.data?.rows ?? [],
+          accountRows: accountsResult.data,
+          categoryRows: categoriesResult.data,
+          tagRows: listResult.data?.tagRows ?? [],
+          itemRows: listResult.data?.itemRows ?? [],
+          transferRows: listResult.data?.transferRows ?? [],
+        }),
+        // Rows label dates relative to today.
+        new Date().toDateString(),
+      ),
+    [reuseRows, listResult.data, accountsResult.data, categoriesResult.data],
   )
 
   return {
     items,
     status:
-      (transactionsResult.error ??
-      accountsResult.error ??
-      categoriesResult.error ??
-      tagLinksResult.error ??
-      itemsResult.error ??
-      transfersResult.error)
+      (listResult.error ?? accountsResult.error ?? categoriesResult.error)
         ? "error"
-        : transactionsResult.updatedAt === undefined ||
+        : listResult.data === undefined ||
             accountsResult.updatedAt === undefined ||
-            categoriesResult.updatedAt === undefined ||
-            tagLinksResult.updatedAt === undefined ||
-            itemsResult.updatedAt === undefined ||
-            transfersResult.updatedAt === undefined
+            categoriesResult.updatedAt === undefined
           ? "loading"
           : "ready",
   }
@@ -412,17 +439,30 @@ export async function getTransactions(
 ): Promise<TransactionWithRelations[]> {
   const queries = buildTransactionQueries(filters)
   return hydrateTransactionRows({
-    rows: queries.rows.all(),
+    ...readRowsWithRelations(queries.rows),
     accountRows: queries.accounts.all(),
     categoryRows: queries.categories.all(),
-    tagRows: queries.tags.all(),
-    itemRows: queries.items.all(),
-    transferRows: queries.transfers.all(),
   })
 }
 
 export function getPendingTransactions(): Promise<TransactionWithRelations[]> {
   return getTransactions({ isPending: true, deletedOnly: false })
+}
+
+/** The date of the earliest transaction not in the trash. */
+export function firstTransactionDateQuery() {
+  return drizzleDb
+    .select({ date: transactions.transactionDate })
+    .from(transactions)
+    .where(eq(transactions.isDeleted, 0))
+    .orderBy(transactions.transactionDate)
+    .limit(1)
+}
+
+/** Reads the earliest transaction date now, or undefined with none. */
+export function getFirstTransactionDate(): Date | undefined {
+  const date = firstTransactionDateQuery().get()?.date
+  return date ? new Date(date) : undefined
 }
 
 /** Number of transactions in the trash, across every month. */

@@ -70,12 +70,12 @@ export function IconSvg({
 }: IconSymbolProps) {
   const { theme } = useUnistyles()
 
-  const resolved = ICON_MAP[name]
+  const resolved: FC<SvgProps> | undefined = ICON_MAP[name]
 
   if (!resolved && __DEV__) logger.warn(`IconSvg: unknown icon "${name}"`)
 
-  const ResolvedIcon = (resolved ??
-    ICON_MAP["question-mark-outline"]) as FC<SvgProps>
+  const ResolvedIcon: FC<SvgProps> =
+    resolved ?? ICON_MAP["question-mark-outline"]
 
   const resolvedColor = color || theme.colors.primary
 

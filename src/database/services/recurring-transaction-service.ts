@@ -1,4 +1,4 @@
-import { endOfDay } from "date-fns"
+import { endOfDay } from "date-fns/endOfDay"
 import { and, count, desc, eq, sql } from "drizzle-orm"
 
 import { drizzleDb } from "~/database/drizzle/db"
@@ -7,6 +7,18 @@ import {
   recurringTransactions,
   transactions,
 } from "~/database/drizzle/schema"
+import {
+  createTransactionInTx,
+  createTransferInTx,
+  deleteTransaction,
+  updateTransaction,
+} from "~/database/services/ledger-service"
+import {
+  deleteAllRecurringInstances,
+  deleteFutureRecurringInstances,
+  detachFromRule,
+  updateFutureRecurringInstances,
+} from "~/database/services/recurring-instance-service"
 import {
   type DbTransaction,
   runInAsyncTransaction,
@@ -396,13 +408,6 @@ export async function applyRecurringEditScope({
   recurrence?: Recurrence
   until?: Date | null
 }): Promise<void> {
-  const {
-    deleteFutureRecurringInstances,
-    detachFromRule,
-    updateFutureRecurringInstances,
-    updateTransaction,
-  } = await import("./ledger-service")
-
   let recurrenceChanged = false
   // One transaction for every step: a failure halfway through must not leave
   // the instance detached or the future instances rewritten without the rule.
@@ -504,12 +509,6 @@ export async function applyRecurringDeleteScope({
   transactionDate: Date
   ruleId: string
 }): Promise<void> {
-  const {
-    deleteAllRecurringInstances,
-    deleteFutureRecurringInstances,
-    deleteTransaction,
-  } = await import("./ledger-service")
-
   await runInAsyncTransaction("recurring.deleteScope", async () => {
     switch (scope) {
       case "this":
@@ -556,6 +555,34 @@ export interface RecurringSyncFailure {
  */
 export function isPermanentRuleError(message: string): boolean {
   return /constraint failed|missing transferToAccountId/i.test(message)
+}
+
+/**
+ * The latest occurrence slot any live instance of a rule fills, as epoch ms:
+ * one aggregate instead of a query per instance, run for every occurrence.
+ * @internal Exported for its query plan test.
+ */
+export function latestRuleSlotQuery(ruleId: string) {
+  return (
+    drizzleDb
+      .select({
+        max: sql<number | null>`MAX(COALESCE(
+          CASE WHEN json_valid(${transactions.extra})
+            THEN CAST(json_extract(${transactions.extra}, '$.recurringInitialDate') AS INTEGER)
+          END,
+          CAST(strftime('%s', ${transactions.transactionDate}) AS INTEGER) * 1000
+        ))`,
+      })
+      .from(transactions)
+      // The unary + keeps the planner off the deleted-flag index, which would
+      // read nearly every row; the rule's own index reads only its instances.
+      .where(
+        and(
+          eq(transactions.recurringId, ruleId),
+          sql`+${transactions.isDeleted} = 0`,
+        ),
+      )
+  )
 }
 
 async function synchronizeRecurringTransaction(
@@ -634,24 +661,7 @@ async function synchronizeRecurringTransaction(
       // duplicate-prevention mechanism.
       // ------------------------------------------------------------------
 
-      // One aggregate instead of a query per instance, on every catch-up pass.
-      const effectiveLastMs = drizzleDb
-        .select({
-          max: sql<number | null>`MAX(COALESCE(
-            CASE WHEN json_valid(${transactions.extra})
-              THEN CAST(json_extract(${transactions.extra}, '$.recurringInitialDate') AS INTEGER)
-            END,
-            CAST(strftime('%s', ${transactions.transactionDate}) AS INTEGER) * 1000
-          ))`,
-        })
-        .from(transactions)
-        .where(
-          and(
-            eq(transactions.recurringId, ruleId),
-            eq(transactions.isDeleted, 0),
-          ),
-        )
-        .get()?.max
+      const effectiveLastMs = latestRuleSlotQuery(ruleId).get()?.max
 
       if (effectiveLastMs != null) {
         if (nextOccurrence.getTime() <= effectiveLastMs) {
@@ -717,10 +727,6 @@ async function synchronizeRecurringTransaction(
       // transaction. Two separate writes left a window where the instance
       // existed but the cursor did not move, and the rule then stalled.
       // ------------------------------------------------------------------
-
-      const { createTransactionInTx, createTransferInTx } = await import(
-        "./ledger-service"
-      )
 
       if (!isTransfer) {
         const txData: TransactionFormValues = {

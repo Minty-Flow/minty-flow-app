@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import { goalAccounts, goals, transactions } from "~/database/drizzle/schema"
 import { runInTransaction } from "~/database/transaction"
 import { generateId } from "~/database/utils/generate-id"
@@ -128,12 +129,14 @@ export async function unarchiveGoalById(id: string): Promise<void> {
 export async function deleteGoalById(id: string): Promise<void> {
   const now = new Date().toISOString()
 
-  await runInTransaction("goal.delete", (db) => {
-    db.update(transactions)
-      .set({ goalId: null, updatedAt: now })
-      .where(eq(transactions.goalId, id))
-      .run()
-    db.delete(goalAccounts).where(eq(goalAccounts.goalId, id)).run()
-    db.delete(goals).where(eq(goals.id, id)).run()
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("goal.delete", (db) => {
+      db.update(transactions)
+        .set({ goalId: null, updatedAt: now })
+        .where(eq(transactions.goalId, id))
+        .run()
+      db.delete(goalAccounts).where(eq(goalAccounts.goalId, id)).run()
+      db.delete(goals).where(eq(goals.id, id)).run()
+    }),
+  )
 }

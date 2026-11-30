@@ -48,6 +48,7 @@ export function TransactionForm(props: TransactionFormProps) {
   const f = useTransactionForm(props)
   const readOnly = isFormReadOnly(transaction)
   const [footerHeight, setFooterHeight] = useState(0)
+  const [amountInvalid, setAmountInvalid] = useState(false)
 
   const showUntitledForBlankTitle = useTransactionItemAppearanceStore(
     (s) => s.showUntitledForBlankTitle,
@@ -105,7 +106,6 @@ export function TransactionForm(props: TransactionFormProps) {
         keyboardInset={footerHeight}
         contentContainerStyle={transactionFormStyles.content}
         scrollViewProps={{
-          keyboardShouldPersistTaps: "handled",
           showsVerticalScrollIndicator: false,
         }}
       >
@@ -125,6 +125,10 @@ export function TransactionForm(props: TransactionFormProps) {
                 name="title"
                 render={({ field: { value, onChange } }) => (
                   <Input
+                    // Android drops a centered placeholder that changes after
+                    // mount (edit loads the category late): remount on change.
+                    // Typing never changes it, so focus is kept while typing.
+                    key={titlePlaceholder}
                     value={value ?? ""}
                     onChangeText={onChange}
                     placeholder={titlePlaceholder}
@@ -152,6 +156,7 @@ export function TransactionForm(props: TransactionFormProps) {
                 label={t("components.transactionForm.fields.amountLabel")}
                 placeholder="0"
                 type={transactionType}
+                onInvalidChange={setAmountInvalid}
               />
             </View>
 
@@ -420,7 +425,10 @@ export function TransactionForm(props: TransactionFormProps) {
           isDirty={f.hasUnsavedChanges}
           readOnly={readOnly}
           onCancel={f.handleCancelPress}
-          onSave={f.submit}
+          // An unusable expression shows its own error under the amount.
+          onSave={() => {
+            if (!amountInvalid) f.submit()
+          }}
         />
       </KeyboardStickyFooter>
 

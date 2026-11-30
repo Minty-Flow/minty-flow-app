@@ -34,13 +34,14 @@ export function AccountModifyContent({
 }: AccountModifyContentProps) {
   const { t } = useTranslation()
   const [footerHeight, setFooterHeight] = useState(0)
+  // An unusable amount expression (e.g. 5/0) shows its own error; do not save over it.
+  const [amountInvalid, setAmountInvalid] = useState(false)
   const {
     isAddMode,
     control,
     errors,
     isDirty,
     isSubmitting,
-    formName,
     formIcon,
     formColorSchemeName,
     formType,
@@ -103,6 +104,7 @@ export function AccountModifyContent({
               name="balance"
               render={({ field: { value, onChange } }) => (
                 <SmartAmountInput
+                  onInvalidChange={setAmountInvalid}
                   valueMinor={value}
                   onChangeMinor={(v) => onChange(v)}
                   currencyCode={formCurrencyCode}
@@ -186,13 +188,15 @@ export function AccountModifyContent({
 
       <ModifyFormFooter
         onHeightChange={setFooterHeight}
-        formName={formName}
+        control={control}
         isAddMode={isAddMode}
         isDirty={isDirty}
         isSubmitting={isSubmitting}
         hideSave={isArchived}
         onCancel={handleGoBack}
-        onSave={handleSubmit}
+        onSave={() => {
+          if (!amountInvalid) handleSubmit()
+        }}
       />
 
       <AccountFormSheets

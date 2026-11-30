@@ -1,6 +1,8 @@
-import { endOfDay, startOfDay } from "date-fns"
+import { endOfDay } from "date-fns/endOfDay"
+import { startOfDay } from "date-fns/startOfDay"
 import { eq } from "drizzle-orm"
 
+import { withoutChangeEvents } from "~/database/change-events"
 import {
   budgetAccounts,
   budgetCategories,
@@ -151,15 +153,17 @@ export async function updateBudgetById(
 export async function deleteBudgetById(id: string): Promise<void> {
   const now = new Date().toISOString()
 
-  await runInTransaction("budget.delete", (db) => {
-    db.update(transactions)
-      .set({ budgetId: null, updatedAt: now })
-      .where(eq(transactions.budgetId, id))
-      .run()
-    db.delete(budgetAccounts).where(eq(budgetAccounts.budgetId, id)).run()
-    db.delete(budgetCategories).where(eq(budgetCategories.budgetId, id)).run()
-    db.delete(budgets).where(eq(budgets.id, id)).run()
-  })
+  await withoutChangeEvents(() =>
+    runInTransaction("budget.delete", (db) => {
+      db.update(transactions)
+        .set({ budgetId: null, updatedAt: now })
+        .where(eq(transactions.budgetId, id))
+        .run()
+      db.delete(budgetAccounts).where(eq(budgetAccounts.budgetId, id)).run()
+      db.delete(budgetCategories).where(eq(budgetCategories.budgetId, id)).run()
+      db.delete(budgets).where(eq(budgets.id, id)).run()
+    }),
+  )
 }
 
 export async function duplicateBudgetById(id: string): Promise<string> {

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
-import { useTranslation } from "react-i18next"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
 import { IconSvg, type IconSvgName } from "~/components/icons"
+import { ChevronIcon } from "~/components/ui/chevron-icon"
+import { NewBadge } from "~/components/ui/new-badge"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
@@ -12,8 +13,7 @@ interface StatCardProps {
   icon: IconSvgName
   children?: ReactNode
   onPress?: () => void
-  /** Dimmed placeholder with a "Soon" badge — never pressable */
-  soon?: boolean
+  isNew?: boolean
 }
 
 export function StatCard({
@@ -21,36 +21,31 @@ export function StatCard({
   icon,
   children,
   onPress,
-  soon,
+  isNew,
 }: StatCardProps) {
-  const { t } = useTranslation()
   const { theme } = useUnistyles()
 
   return (
-    <Pressable
-      style={[styles.card, soon && styles.cardSoon]}
-      onPress={soon ? undefined : onPress}
-      disabled={soon || !onPress}
-    >
+    <Pressable style={styles.card} onPress={onPress} disabled={!onPress}>
       <View style={styles.header}>
         <IconSvg name={icon} size={16} color={theme.colors.primary} />
         <Text variant="muted" style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        {soon ? (
-          <View style={styles.soonBadge}>
-            <Text style={styles.soonText}>
-              {t("screens.stats.dashboard.soon")}
-            </Text>
-          </View>
-        ) : onPress ? (
-          <IconSvg
-            name="chevron-right-outline"
+        {onPress ? (
+          <ChevronIcon
+            direction="trailing"
             size={16}
             color={theme.colors.semantic.semi}
           />
         ) : null}
       </View>
+      {/* Its own row: beside the title it truncates a half-width card. */}
+      {isNew ? (
+        <View style={styles.badgeRow}>
+          <NewBadge />
+        </View>
+      ) : null}
       {children}
     </Pressable>
   )
@@ -67,13 +62,13 @@ const styles = StyleSheet.create((theme) => ({
     padding: 16,
     gap: 12,
   },
-  cardSoon: {
-    opacity: 0.45,
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  badgeRow: {
+    flexDirection: "row",
   },
   title: {
     flex: 1,
@@ -82,16 +77,5 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 1,
-  },
-  soonBadge: {
-    backgroundColor: `${theme.colors.primary}30`,
-    borderRadius: theme.radius,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  soonText: {
-    ...theme.typography.labelXSmall,
-    fontWeight: "700",
-    color: theme.colors.primary,
   },
 }))

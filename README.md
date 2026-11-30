@@ -32,6 +32,7 @@
 - Log income, expense, and transfers through a fast, uncluttered entry form
 - Unlimited accounts, multi-currency, with exchange-rate conversion
 - Organise with categories, tags, file attachments, and optional geo-tagging
+- Itemize a receipt into lines, with one-tap re-adding of recent items
 - Automate the repeat stuff: recurring transactions (RRULE) and a built-in bill splitter
 
 **Stay ahead of your money**
@@ -45,7 +46,7 @@
 - Fully offline — no cloud, no sync, no account to create
 - No trackers, no analytics, no ads
 - Biometric / PIN app lock
-- JSON export and import recovery, so you're never locked in
+- ZIP and JSON backup export and import, so you're never locked in
 
 **Make it feel like yours**
 
@@ -60,7 +61,7 @@ Free — every feature, no paywall.
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.13+ (or 24.3+), as Expo SDK 58 requires
 - pnpm
 - Android Studio with AVD (for Android)
 - Xcode (for iOS, macOS only)
@@ -81,10 +82,19 @@ pnpm android    # Android
 pnpm ios        # iOS (macOS only)
 ```
 
+These build **Dev Minty Flow**, a separate app with its own data that installs
+next to the real one. No env file is needed. The real app is built with
+`pnpm build:release`. See
+[CONTRIBUTING.md](CONTRIBUTING.md#dev-app-and-release-app).
+
 ### Useful commands
 
 | Command                        | Description                                |
 | ------------------------------ | ------------------------------------------ |
+| `pnpm verify`                  | Lint, number formatting, types and tests   |
+| `pnpm test`                    | Vitest                                     |
+| `pnpm build`                   | Release APKs of Dev Minty Flow             |
+| `pnpm build:release`           | Play bundle and APKs of the real app       |
 | `pnpm lint`                    | Biome lint check                           |
 | `pnpm lint:fix`                | Lint and auto-fix                          |
 | `pnpm types`                   | TypeScript type check                      |

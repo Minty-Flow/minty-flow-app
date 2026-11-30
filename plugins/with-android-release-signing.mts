@@ -1,5 +1,5 @@
-import type { ConfigPlugin } from "expo/config-plugins.js"
-import configPlugins from "expo/config-plugins.js"
+import type { ConfigPlugin } from "expo/config-plugins"
+import configPlugins from "expo/config-plugins"
 
 import fs from "node:fs"
 import path from "node:path"

@@ -3,6 +3,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
 import { IconSvg } from "~/components/icons"
 import { Money } from "~/components/money"
+import { ChevronIcon } from "~/components/ui/chevron-icon"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
@@ -43,8 +44,8 @@ export function WrappedCard({ stats, monthLabel, onPress }: WrappedCardProps) {
           />
         </View>
       </View>
-      <IconSvg
-        name="chevron-right-outline"
+      <ChevronIcon
+        direction="trailing"
         size={18}
         color={theme.colors.semantic.semi}
       />

@@ -18,7 +18,7 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Development setup
 
-Prerequisites: Node.js 18+, pnpm, Android Studio (with an AVD) or Xcode.
+Prerequisites: Node.js 22.13+ (or 24.3+), pnpm, Android Studio (with an AVD) or Xcode.
 
 ```bash
 pnpm install
@@ -28,6 +28,30 @@ pnpm android         # or: pnpm ios (macOS only)
 
 Native modules (`expo-sqlite`, MMKV) require a **dev build** — Expo Go will not
 work.
+
+### Dev app and release app
+
+The everyday scripts build **Dev Minty Flow**: its own app id
+(`com.mintyflow.tracker.dev`) and its own data, installed next to the real app,
+never on top of it. This is the default and needs no env file. Only
+`APP_VARIANT=production`, which `build:release` sets, builds the real app.
+
+```bash
+pnpm prebuild        # android/ for Dev Minty Flow
+pnpm android         # debug build of Dev Minty Flow
+pnpm build           # release APKs of Dev Minty Flow (android/app/build/outputs/apk/release)
+
+pnpm build:release   # the real Minty Flow: Play bundle and release APKs
+```
+
+`build:release` regenerates `android/` for the real app. `pnpm android` and
+`pnpm build` notice that and regenerate it for the dev app before building. On
+iOS, run `pnpm prebuild` yourself. Always release through `build:release`:
+running Gradle by hand would embed the dev config in the real app. Nothing
+changes when `dev` is merged into `main`.
+
+To sign a release build, copy `.env.local.example` to `.env.local` and fill in
+the keystore passwords.
 
 ## Branch and PR flow
 
@@ -51,7 +75,8 @@ issue (Backlog → Ready)
    moves to _In review_. Delete the temp branch and test from `dev`.
 4. **Release.** When `dev` is validated, open a PR `dev → main` repeating the
    `Closes #n` lines (omit issues still waiting). Merging closes the issues
-   and the project sets them to _Done_.
+   and the project sets them to _Done_. Build the store release from `main`
+   with `pnpm build:release`.
 5. **Hotfix.** Branch off `main` as `fix/*`, PR into `main`, then merge `main`
    back into `dev`.
 
@@ -75,8 +100,10 @@ pnpm structure                # regenerate docs/STRUCTURE.md
 pnpm lint:fix                 # Biome check + autofix
 pnpm check-number-formatting  # centralized money-formatting rules
 pnpm types                    # tsc --noEmit
-pnpm test                     # Vitest
 ```
+
+The hook does not run the tests. Run `pnpm verify` (lint, number formatting,
+types and Vitest) before every PR.
 
 Tests run with Vitest. They live in a root `__tests__/` folder that mirrors
 `src/` (`src/utils/money.ts` is tested by `__tests__/utils/money.test.ts`), the

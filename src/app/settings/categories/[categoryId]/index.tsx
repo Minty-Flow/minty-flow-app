@@ -24,10 +24,8 @@ import {
   useTransactionListFilters,
 } from "~/hooks/use-transaction-list-state"
 import { getThemeStrict } from "~/styles/theme/registry"
-import {
-  TransactionSubTypeEnum,
-  TransactionTypeEnum,
-} from "~/types/transactions"
+import { TransactionTypeEnum } from "~/types/transactions"
+import { getCategoryTotals } from "~/utils/detail-totals"
 import { hasActiveFilters } from "~/utils/transaction-list-utils"
 export default function CategoryDetailsScreen() {
   const { categoryId } = useLocalSearchParams<{
@@ -40,6 +38,7 @@ export default function CategoryDetailsScreen() {
     filterState,
     setFilterState,
     searchState,
+    listSearchState,
     setSearchState,
     showFilters,
     toggleFilters,
@@ -57,27 +56,11 @@ export default function CategoryDetailsScreen() {
       : {},
   )
   const colorScheme = getThemeStrict(category?.colorSchemeName ?? null)
-  // Sum per currency: amounts in different currencies must not be added up.
-  const monthTotals = (() => {
-    const byCurrency = new Map<string, { income: number; expense: number }>()
-    for (const r of transactionsFull) {
-      const code = r.account?.currencyCode
-      if (!code || r.isPending || r.isDeleted || r.loanId != null) continue
-      const totals = byCurrency.get(code) ?? { income: 0, expense: 0 }
-      if (r.type === TransactionTypeEnum.INCOME) {
-        totals.income += r.amount
-      } else if (r.type === TransactionTypeEnum.EXPENSE) {
-        totals.expense +=
-          r.subtype === TransactionSubTypeEnum.REFUND ? -r.amount : r.amount
-      } else continue
-      byCurrency.set(code, totals)
-    }
-    return [...byCurrency.entries()].map(([currency, totals]) => ({
-      currency,
-      ...totals,
-    }))
-  })()
-  const filtersApplied = hasActiveFilters(filterState, searchState)
+  const monthTotals = getCategoryTotals(transactionsFull, {
+    filterState,
+    searchState: listSearchState,
+  })
+  const filtersApplied = hasActiveFilters(filterState, listSearchState)
   useLayoutEffect(() => {
     navigation.setOptions({
       title: category?.name ?? "",
@@ -165,6 +148,11 @@ export default function CategoryDetailsScreen() {
           </View>
         </View>
       ))}
+      {filtersApplied && monthTotals.length > 0 && (
+        <Text variant="small" style={styles.filteredNote}>
+          {t("screens.home.summary.filtered")}
+        </Text>
+      )}
     </>
   )
   return (
@@ -189,7 +177,7 @@ export default function CategoryDetailsScreen() {
       <TransactionSectionList
         transactionsFull={transactionsFull}
         filterState={filterState}
-        searchState={searchState}
+        searchState={listSearchState}
         showUpcoming
         ListHeaderComponent={headerContent}
       />
@@ -248,5 +236,11 @@ const styles = StyleSheet.create((theme) => ({
   summaryPillAmount: {
     fontSize: theme.typography.bodyLarge.fontSize,
     fontWeight: "700",
+  },
+  filteredNote: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    color: theme.colors.onSecondary,
+    opacity: 0.6,
   },
 }))

@@ -1,6 +1,6 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Keyboard, type TextInput } from "react-native"
+import { Keyboard, type TextInputInstance } from "react-native"
 
 import { useScrollIntoView } from "~/hooks/use-scroll-into-view"
 import { currencyRegistryService } from "~/services/currency-registry"
@@ -45,6 +45,11 @@ interface SmartAmountInputProps {
   placeholder?: string
   /** Transaction type (affects currency color) */
   type?: TransactionType
+  /**
+   * Reports whether the typed expression is currently unusable (e.g. "5/0"),
+   * so the form can refuse to save instead of keeping the last good amount.
+   */
+  onInvalidChange?: (invalid: boolean) => void
 }
 /**
  * Parse what is typed, forgiving a dangling "." or operator: "12." is 12 and a
@@ -55,6 +60,33 @@ function parseSettled(text: string, currencyCode: string): number {
   return settled === "" ? 0 : parseMajorUnits(settled, currencyCode)
 }
 
+/** `parseSettled`, or null while the text cannot become an amount yet. */
+function tryParseSettled(text: string, currencyCode: string): number | null {
+  try {
+    return parseSettled(text, currencyCode)
+  } catch {
+    return null
+  }
+}
+
+/** The minor units of a sanitized entry, or null while it is incomplete. */
+function tryParseEntry(text: string, currencyCode: string): number | null {
+  try {
+    return text ? parseMajorUnits(text, currencyCode) : 0
+  } catch {
+    return null
+  }
+}
+
+/** null for a missing or unknown currency, which has no known precision. */
+function tryGetMinorUnitDigits(currencyCode: string): number | null {
+  try {
+    return getMinorUnitDigits(currencyCode)
+  } catch {
+    return null
+  }
+}
+
 export const SmartAmountInput = ({
   valueMinor,
   onChangeMinor,
@@ -63,25 +95,20 @@ export const SmartAmountInput = ({
   label,
   placeholder = "0",
   type,
+  onInvalidChange,
 }: SmartAmountInputProps) => {
   const { wrapperRef, scrollIntoView } = useScrollIntoView()
   const [isEditing, setIsEditing] = useState(false)
   const [inputValue, setInputValue] = useState("")
   const [showMathToolbar, setShowMathToolbar] = useState(false)
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const { t } = useTranslation()
   // Budget/goal/loan create screens render this before a currency is
   // chosen. getMinorUnitDigits throws on an unknown/empty code — that
   // throw is load-bearing elsewhere (backup/import validation), so it
   // can't be softened at the source; guard it here instead and fall back
   // to the common 2-decimal default until a real currency is selected.
-  const minorUnitDigits = (() => {
-    try {
-      return getMinorUnitDigits(currencyCode)
-    } catch {
-      return null
-    }
-  })()
+  const minorUnitDigits = tryGetMinorUnitDigits(currencyCode)
   const hasCurrency = minorUnitDigits !== null
   const maximumFractionDigits = minorUnitDigits ?? 2
   // An amount cannot become minor units without a currency, so typing is
@@ -125,6 +152,23 @@ export const SmartAmountInput = ({
   const previewError = previewErrorCode
     ? t(previewErrorKeys[previewErrorCode])
     : null
+  // Keep the form on the live result, so Save never reads a stale amount while
+  // an expression is still open (the same as pressing "=" then OK).
+  const liveMinor = (() => {
+    if (!isEditing || previewError) return null
+    if (previewMinor !== null) return previewMinor
+    return tryParseSettled(displayValue, currencyCode)
+  })()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sync only when the live result changes
+  useEffect(() => {
+    if (liveMinor !== null && liveMinor !== valueMinor) onChangeMinor(liveMinor)
+  }, [liveMinor])
+  const isInvalid = previewError !== null
+  // biome-ignore lint/correctness/useExhaustiveDependencies: report only when validity changes
+  useEffect(() => {
+    onInvalidChange?.(isInvalid)
+    return () => onInvalidChange?.(false)
+  }, [isInvalid])
   const handleFocus = () => {
     if (!requireCurrency()) return
     if (!isEditing) {
@@ -149,12 +193,10 @@ export const SmartAmountInput = ({
     setTooLarge(false)
     setIsEditing(true)
     setInputValue(sanitized)
+    // An incomplete value stays in the field until it becomes valid.
     if (!showMathToolbar) {
-      try {
-        onChangeMinor(sanitized ? parseMajorUnits(sanitized, currencyCode) : 0)
-      } catch {
-        // Keep the incomplete editing value until it becomes valid.
-      }
+      const parsed = tryParseEntry(sanitized, currencyCode)
+      if (parsed !== null) onChangeMinor(parsed)
     }
   }
   const handleOperatorPress = (op: string) => {
@@ -177,14 +219,10 @@ export const SmartAmountInput = ({
   const commitValue = (): boolean => {
     if (!requireCurrency()) return false
     if (previewError) return false
-    let finalValue = previewMinor ?? 0
-    try {
-      if (previewMinor === null && displayValue) {
-        finalValue = parseSettled(displayValue, currencyCode)
-      }
-    } catch {
-      return false
-    }
+    const finalValue =
+      previewMinor ??
+      (displayValue ? tryParseSettled(displayValue, currencyCode) : 0)
+    if (finalValue === null) return false
     onChangeMinor(finalValue)
     setIsEditing(false)
     setInputValue("")
@@ -209,11 +247,8 @@ export const SmartAmountInput = ({
     const newValue = currentValue.slice(0, -1)
     setInputValue(newValue)
     if (!showMathToolbar) {
-      try {
-        onChangeMinor(newValue ? parseMajorUnits(newValue, currencyCode) : 0)
-      } catch {
-        // Keep the incomplete editing value until it becomes valid.
-      }
+      const parsed = tryParseEntry(newValue, currencyCode)
+      if (parsed !== null) onChangeMinor(parsed)
     }
   }
   const handleClear = () => {
@@ -230,14 +265,10 @@ export const SmartAmountInput = ({
       // Keep the incomplete value; the field will re-enter editing on focus.
       return
     }
-    let finalValue = previewMinor ?? 0
-    if (previewMinor === null && displayValue) {
-      try {
-        finalValue = parseSettled(displayValue, currencyCode)
-      } catch {
-        return
-      }
-    }
+    const finalValue =
+      previewMinor ??
+      (displayValue ? tryParseSettled(displayValue, currencyCode) : 0)
+    if (finalValue === null) return
     onChangeMinor(finalValue)
     setIsEditing(false)
     setInputValue("")

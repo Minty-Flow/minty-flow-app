@@ -1,6 +1,5 @@
-import { addWeeks } from "date-fns"
-import { sql } from "drizzle-orm"
-import { useLiveQuery } from "drizzle-orm/expo-sqlite"
+import { addWeeks } from "date-fns/addWeeks"
+import { getTableName, sql } from "drizzle-orm"
 import { useIsFocused } from "expo-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -11,13 +10,25 @@ import {
   fetchWrappedInsights,
 } from "~/database/drizzle/read-models/stats-data"
 import {
+  fetchRecurringSpend,
+  fetchSpendingPlaces,
+  type RecurringSpend,
+  type SpendingPlace,
+} from "~/database/drizzle/read-models/stats-extras-data"
+import { firstTransactionDateQuery } from "~/database/drizzle/read-models/transaction-read-model"
+import {
   accounts,
   categories,
   tags,
   transactions,
+  transactionTags,
+  transfers,
 } from "~/database/drizzle/schema"
+import { createResultCache } from "~/database/utils/result-cache"
 import { useIsActiveTab } from "~/hooks/use-tab-visibility"
 import { useDayKey } from "~/hooks/use-time-reactivity"
+import i18n from "~/i18n/config"
+import { useCalendarFormatStore } from "~/stores/calendar-format.store"
 import { useWeekStartStore } from "~/stores/week-start.store"
 import type { Account } from "~/types/accounts"
 import type {
@@ -33,8 +44,11 @@ import {
   buildMonthRange,
   buildStatsDateRange,
   navigateRange,
+  startAllTimeRange,
 } from "~/utils/stats-date-range"
 import type { DateRangePresetId } from "~/utils/time-utils"
+
+import { useLiveQuery, watchTables } from "../use-live-query"
 
 export interface UseStatsInit {
   preset?: DateRangePresetId
@@ -79,6 +93,41 @@ function useStatsDatabaseChangeSignal(): string {
     category.updatedAt?.getTime() ?? 0,
     tag.updatedAt?.getTime() ?? 0,
   ].join(":")
+}
+
+// Everything `fetchAllStatsData` reads from the database.
+const STATS_TABLES = [
+  transactions,
+  transfers,
+  accounts,
+  categories,
+  tags,
+  transactionTags,
+]
+
+const statsCache = createResultCache<CurrencyStats[]>(4)
+let isCacheWatching = false
+
+/** Everything besides the rows that changes the result, labels included. */
+function statsCacheKey(range: StatsDateRange): string {
+  const { dateStyle, dateOrder } = useCalendarFormatStore.getState()
+  return JSON.stringify([
+    range,
+    getWeekStartsOn(),
+    i18n.language,
+    dateStyle,
+    dateOrder,
+    new Date().toDateString(),
+  ])
+}
+
+/** One read per period, shared by the stats screens until the data changes. */
+function readStats(range: StatsDateRange): Promise<CurrencyStats[]> {
+  if (!isCacheWatching) {
+    watchTables(STATS_TABLES.map(getTableName), statsCache.clear)
+    isCacheWatching = true
+  }
+  return statsCache.read(statsCacheKey(range), () => fetchAllStatsData(range))
 }
 
 function computeSupplements(accounts: Account[]): StatsSupplement[] {
@@ -126,7 +175,25 @@ function buildInitialState(init?: UseStatsInit): {
   return { preset, range: buildStatsDateRange(preset) }
 }
 
-export function useStats(init?: UseStatsInit): UseStatsReturn {
+interface UseStatsRangeReturn {
+  dateRange: StatsDateRange
+  activePreset: DateRangePresetId
+  activeYear: number
+  activeMonth: number
+  setPreset: (preset: StatsDateRangePreset) => void
+  setCustomRange: (from: Date, to: Date, source?: DateRangePresetId) => void
+  setMonthRange: (year: number, month: number) => void
+  navigate: (direction: "prev" | "next") => void
+}
+
+/**
+ * The stats period and its controls, without fetching anything. `onChange`
+ * runs whenever the user (or a day rollover) moves the period.
+ */
+export function useStatsRange(
+  init?: UseStatsInit,
+  onChange?: () => void,
+): UseStatsRangeReturn {
   const [activeYear, setActiveYear] = useState(() =>
     (init?.from ?? new Date()).getFullYear(),
   )
@@ -143,8 +210,125 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
       ? initial.range.from
       : (init?.from ?? new Date()),
   )
+  const _weekStart = useWeekStartStore((s) => s.weekStart)
+  const weekStartsOn = getWeekStartsOn()
+  const firstTransaction = useLiveQuery(firstTransactionDateQuery())
+  const firstDate = firstTransaction.data[0]?.date
+  const dateRange = useMemo(() => {
+    if (activePreset === "thisWeek") {
+      return buildStatsDateRange(
+        "thisWeek",
+        undefined,
+        undefined,
+        weekAnchor,
+        weekStartsOn,
+      )
+    }
+    return range.preset === "allTime"
+      ? startAllTimeRange(range, firstDate ? new Date(firstDate) : undefined)
+      : range
+  }, [activePreset, range, weekAnchor, weekStartsOn, firstDate])
+  // §2.5: on a month rollover without a cold start, re-anchor the rolling
+  // presets so "this month" doesn't show last month's window forever.
+  const dayKey = useDayKey()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-anchor only on date change, not on every preset/range change
+  useEffect(() => {
+    if (
+      activePreset === "thisWeek" ||
+      activePreset === "thisMonth" ||
+      activePreset === "thisYear" ||
+      activePreset === "last30"
+    ) {
+      onChange?.()
+      if (activePreset === "thisWeek") setWeekAnchor(new Date())
+      else setRange(buildStatsDateRange(activePreset))
+    }
+  }, [dayKey])
+  const setPreset = useCallback(
+    (preset: StatsDateRangePreset) => {
+      onChange?.()
+      setActivePreset(preset)
+      if (preset === "thisWeek") {
+        setWeekAnchor(new Date())
+      } else {
+        setRange(buildStatsDateRange(preset))
+      }
+    },
+    [onChange],
+  )
+  const setCustomRange = useCallback(
+    (from: Date, to: Date, source?: DateRangePresetId) => {
+      onChange?.()
+      const mappedPreset: StatsDateRangePreset =
+        source === "thisWeek" ||
+        source === "thisMonth" ||
+        source === "thisYear" ||
+        source === "last30" ||
+        source === "allTime"
+          ? source
+          : "custom"
+      setActivePreset(source ?? "custom")
+      if (source === "byMonth") {
+        setRange(buildMonthRange(from.getFullYear(), from.getMonth()))
+      } else if (mappedPreset === "thisWeek") {
+        setWeekAnchor(new Date(from))
+      } else if (mappedPreset !== "custom") {
+        setRange(buildStatsDateRange(mappedPreset))
+      } else {
+        setRange(buildStatsDateRange("custom", from, to))
+      }
+      setActiveYear(from.getFullYear())
+      setActiveMonth(from.getMonth())
+    },
+    [onChange],
+  )
+  const setMonthRange = useCallback(
+    (year: number, month: number) => {
+      onChange?.()
+      setActiveYear(year)
+      setActiveMonth(month)
+      setActivePreset("byMonth")
+      setRange(buildMonthRange(year, month))
+    },
+    [onChange],
+  )
+  const navigate = useCallback(
+    (direction: "prev" | "next") => {
+      onChange?.()
+      if (activePreset === "thisWeek") {
+        setWeekAnchor((prev) => addWeeks(prev, direction === "next" ? 1 : -1))
+        return
+      }
+      setRange((prev) => navigateRange(prev, activePreset, direction))
+    },
+    [activePreset, onChange],
+  )
+  return {
+    dateRange,
+    activePreset,
+    activeYear,
+    activeMonth,
+    setPreset,
+    setCustomRange,
+    setMonthRange,
+    navigate,
+  }
+}
+
+export function useStats(init?: UseStatsInit): UseStatsReturn {
   const [byCurrency, setByCurrency] = useState<CurrencyStats[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const markLoading = useCallback(() => setIsLoading(true), [])
+  const {
+    dateRange,
+    activePreset,
+    activeYear,
+    activeMonth,
+    setPreset,
+    setCustomRange,
+    setMonthRange,
+    navigate,
+  } = useStatsRange(init, markLoading)
   const fetchIdRef = useRef(0)
   const activeFetchCountRef = useRef(0)
   const accounts = useActiveAccounts()
@@ -161,37 +345,6 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     () => computeSupplements(accounts),
     [accountsSignature],
   )
-  const _weekStart = useWeekStartStore((s) => s.weekStart)
-  const weekStartsOn = getWeekStartsOn()
-  const dateRange = useMemo(
-    () =>
-      activePreset === "thisWeek"
-        ? buildStatsDateRange(
-            "thisWeek",
-            undefined,
-            undefined,
-            weekAnchor,
-            weekStartsOn,
-          )
-        : range,
-    [activePreset, range, weekAnchor, weekStartsOn],
-  )
-  // §2.5: on a month rollover without a cold start, re-anchor the rolling
-  // presets so "this month" doesn't show last month's window forever.
-  const dayKey = useDayKey()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-anchor only on date change, not on every preset/range change
-  useEffect(() => {
-    if (
-      activePreset === "thisWeek" ||
-      activePreset === "thisMonth" ||
-      activePreset === "thisYear" ||
-      activePreset === "last30"
-    ) {
-      setIsLoading(true)
-      if (activePreset === "thisWeek") setWeekAnchor(new Date())
-      else setRange(buildStatsDateRange(activePreset))
-    }
-  }, [dayKey])
   const fetchData = useCallback(async (range: StatsDateRange) => {
     const fetchId = ++fetchIdRef.current
     activeFetchCountRef.current++
@@ -202,7 +355,7 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     }
 
     try {
-      const stats = await fetchAllStatsData(range)
+      const stats = await readStats(range)
       finalizeFetch()
       if (fetchIdRef.current !== fetchId) return
       setByCurrency(stats)
@@ -242,61 +395,9 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
       clearTimeout(timer)
     }
   }, [dateRange, dbChangeSignal, fetchData, isVisible])
-  const setPreset = useCallback((preset: StatsDateRangePreset) => {
-    setIsLoading(true)
-    setActivePreset(preset)
-    if (preset === "thisWeek") {
-      setWeekAnchor(new Date())
-    } else {
-      setRange(buildStatsDateRange(preset))
-    }
-  }, [])
-  const setCustomRange = useCallback(
-    (from: Date, to: Date, source?: DateRangePresetId) => {
-      setIsLoading(true)
-      const mappedPreset: StatsDateRangePreset =
-        source === "thisWeek" ||
-        source === "thisMonth" ||
-        source === "thisYear" ||
-        source === "last30" ||
-        source === "allTime"
-          ? source
-          : "custom"
-      setActivePreset(source ?? "custom")
-      if (source === "byMonth") {
-        setRange(buildMonthRange(from.getFullYear(), from.getMonth()))
-      } else if (mappedPreset === "thisWeek") {
-        setWeekAnchor(new Date(from))
-      } else if (mappedPreset !== "custom") {
-        setRange(buildStatsDateRange(mappedPreset))
-      } else {
-        setRange(buildStatsDateRange("custom", from, to))
-      }
-      setActiveYear(from.getFullYear())
-      setActiveMonth(from.getMonth())
-    },
-    [],
-  )
-  const setMonthRange = useCallback((year: number, month: number) => {
-    setIsLoading(true)
-    setActiveYear(year)
-    setActiveMonth(month)
-    setActivePreset("byMonth")
-    setRange(buildMonthRange(year, month))
-  }, [])
-  const navigate = useCallback(
-    (direction: "prev" | "next") => {
-      setIsLoading(true)
-      if (activePreset === "thisWeek") {
-        setWeekAnchor((prev) => addWeeks(prev, direction === "next" ? 1 : -1))
-        return
-      }
-      setRange((prev) => navigateRange(prev, activePreset, direction))
-    },
-    [activePreset],
-  )
   const refetch = useCallback(() => {
     setIsLoading(true)
+    statsCache.forget(statsCacheKey(dateRange))
     return fetchData(dateRange)
   }, [dateRange, fetchData])
   return {
@@ -318,27 +419,96 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
 export function useWrappedInsights(
   dateRange: StatsDateRange,
 ): UseWrappedInsightsReturn {
-  const [insights, setInsights] = useState<WrappedInsights[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const fetchIdRef = useRef(0)
+  const key = rangeKey(dateRange, "")
+  const { value, readKey } = useStatsRead(
+    () => fetchWrappedInsights(dateRange),
+    key,
+    NO_INSIGHTS,
+  )
+  return { insights: value, isLoading: readKey !== key }
+}
+
+/**
+ * Runs a stats read like `useStats` fetches: skipped while the screen is
+ * hidden, immediate when `key` changes, debounced after writes. `value` is
+ * `initial` until the first read; `readKey` names the read it came from.
+ */
+function useStatsRead<T>(
+  read: () => T | Promise<T>,
+  key: string,
+  initial: T,
+): { value: T; readKey: string | undefined } {
+  const [result, setResult] = useState<{
+    key: string
+    signal: string
+    value: T
+  } | null>(null)
   const dbChangeSignal = useStatsDatabaseChangeSignal()
-
+  const isFocused = useIsFocused()
+  const isTabActive = useIsActiveTab()
+  const isVisible = isFocused && isTabActive
+  const lastKey = result?.key
+  const lastSignal = result?.signal
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `read` is rebuilt every render; `key` names its inputs
   useEffect(() => {
-    void dbChangeSignal
-    const fetchId = ++fetchIdRef.current
-    setIsLoading(true)
-    fetchWrappedInsights(dateRange)
-      .then((result) => {
-        if (fetchIdRef.current === fetchId) setInsights(result)
-      })
-      .catch((error) => logger.error("wrapped insights fetch failed", error))
-      .finally(() => {
-        if (fetchIdRef.current === fetchId) setIsLoading(false)
-      })
+    if (!isVisible) return
+    // Refocus with nothing changed: the stored value is still current.
+    if (lastKey === key && lastSignal === dbChangeSignal) return
+    let isStale = false
+    const timer = setTimeout(
+      () => {
+        new Promise<T>((resolve) => resolve(read()))
+          .then((value) => {
+            if (!isStale) setResult({ key, signal: dbChangeSignal, value })
+          })
+          .catch((error) => {
+            logger.error("stats read failed", { key, error: String(error) })
+            if (isStale) return
+            // Keep what is shown, and stop reporting this read as loading.
+            setResult((prev) => ({
+              key,
+              signal: dbChangeSignal,
+              value: prev ? prev.value : initial,
+            }))
+          })
+      },
+      lastKey === key ? STATS_REFETCH_DEBOUNCE_MS : 0,
+    )
     return () => {
-      fetchIdRef.current++
+      isStale = true
+      clearTimeout(timer)
     }
-  }, [dateRange, dbChangeSignal])
+  }, [key, dbChangeSignal, isVisible])
+  return { value: result ? result.value : initial, readKey: lastKey }
+}
 
-  return { insights, isLoading }
+const rangeKey = (range: StatsDateRange, currency: string) =>
+  `${range.from.toISOString()}|${range.to.toISOString()}|${currency}`
+
+const NO_RECURRING_SPEND: RecurringSpend = { total: 0, count: 0 }
+const NO_PLACES: SpendingPlace[] = []
+const NO_INSIGHTS: WrappedInsights[] = []
+
+/** Confirmed recurring expenses in `dateRange` for `currency`. */
+export function useRecurringSpend(
+  dateRange: StatsDateRange,
+  currency: string,
+): RecurringSpend {
+  return useStatsRead(
+    () => fetchRecurringSpend(dateRange, currency),
+    rangeKey(dateRange, currency),
+    NO_RECURRING_SPEND,
+  ).value
+}
+
+/** Located expenses in `dateRange` for `currency`, grouped by place. */
+export function useSpendingPlaces(
+  dateRange: StatsDateRange,
+  currency: string,
+): SpendingPlace[] {
+  return useStatsRead(
+    () => fetchSpendingPlaces(dateRange, currency),
+    rangeKey(dateRange, currency),
+    NO_PLACES,
+  ).value
 }

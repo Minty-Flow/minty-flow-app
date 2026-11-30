@@ -2,14 +2,18 @@ import { useFocusEffect, useRouter } from "expo-router"
 import {
   type ComponentProps,
   Fragment,
+  startTransition,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react"
 import { useTranslation } from "react-i18next"
-import { Alert, BackHandler, View as RNView } from "react-native"
-import { usePagerView } from "react-native-pager-view"
+import { BackHandler, View as RNView } from "react-native"
+import PagerView, {
+  type PagerViewOnPageSelectedEvent,
+  type PageScrollStateChangedNativeEvent,
+} from "react-native-pager-view"
 import Animated, {
   createAnimatedComponent,
   Easing,
@@ -30,14 +34,10 @@ import { FAB_BUTTON_STYLE } from "~/constants/fab-button"
 import { ActiveTabContext, TabIndexContext } from "~/hooks/use-tab-visibility"
 import { DirectionEnum } from "~/i18n/language.constants"
 import { useButtonPlacementStore } from "~/stores/button-placement.store"
-import {
-  hideDevelopmentNoticeForSession,
-  isDevelopmentNoticeHiddenForSession,
-  useDevelopmentNoticeStore,
-} from "~/stores/development-notice.store"
 import { useLanguageStore } from "~/stores/language.store"
 import { NewEnum } from "~/types/new"
 import { TransactionTypeEnum } from "~/types/transactions"
+import { createTabHighlight } from "~/utils/tab-highlight"
 
 import AccountsScreen from "../accounts"
 import SettingsScreen from "../settings"
@@ -52,32 +52,34 @@ type FABOption = {
   label: string
   onPress: () => void
 }
+// The screens are built once, so mounting one tab re-renders none of the others.
 const TABS = [
   {
     key: "home",
     icon: "circle-outline",
     label: "navigation.tabs.home",
-    component: HomeScreen,
+    screen: <HomeScreen />,
   },
   {
     key: "stats",
     icon: "graph-outline",
     label: "navigation.tabs.statistics",
-    component: StatsScreen,
+    screen: <StatsScreen />,
   },
   {
     key: "accounts",
     icon: "wallet-outline",
     label: "navigation.tabs.accounts",
-    component: AccountsScreen,
+    screen: <AccountsScreen />,
   },
   {
     key: "settings",
     icon: "settings-outline",
     label: "navigation.tabs.settings",
-    component: SettingsScreen,
+    screen: <SettingsScreen />,
   },
 ] as const
+
 const CENTER_SPACER_INDEX = 2
 const TAB_BAR_BOTTOM = 8
 const TAB_BAR_HEIGHT = 54
@@ -184,33 +186,95 @@ function useFabAnimation(isExpanded: boolean) {
   }))
   return { rotateStyle, overlayStyle }
 }
+/**
+ * Pager state. A tab mounts the first time it is needed (a swipe towards it or a
+ * tab press) and stays mounted, so unvisited tabs run no queries.
+ */
+function useTabPager() {
+  const ref = useRef<PagerView>(null)
+  const [activePage, setActivePage] = useState(0)
+  // The bar highlights a pressed tab at once, before the pager gets there.
+  const [highlightedPage, setHighlightedPage] = useState(0)
+  const [highlight] = useState(createTabHighlight)
+  const [mountedTabs, setMountedTabs] = useState<ReadonlySet<number>>(
+    () => new Set([0]),
+  )
+  /** A tab press waiting for its screen to mount before the pager moves. */
+  const pendingPage = useRef<number | null>(null)
+
+  const mountTabs = useCallback((...pages: number[]) => {
+    setMountedTabs((mounted) => {
+      const missing = pages.filter(
+        (page) => page >= 0 && page < TABS.length && !mounted.has(page),
+      )
+      return missing.length ? new Set([...mounted, ...missing]) : mounted
+    })
+  }, [])
+
+  const setPage = useCallback(
+    (page: number) => {
+      highlight.press(page)
+      setHighlightedPage(page)
+      if (mountedTabs.has(page)) {
+        pendingPage.current = null
+        ref.current?.setPage(page)
+      } else {
+        pendingPage.current = page
+        // Built after the highlight renders, so a first visit does not delay it.
+        startTransition(() => mountTabs(page))
+      }
+    },
+    [mountedTabs, mountTabs, highlight],
+  )
+
+  useEffect(() => {
+    const page = pendingPage.current
+    if (page === null || !mountedTabs.has(page)) return
+    pendingPage.current = null
+    ref.current?.setPage(page)
+  }, [mountedTabs])
+
+  return {
+    ref,
+    activePage,
+    highlightedPage,
+    mountedTabs,
+    setPage,
+    onPageSelected: (e: PagerViewOnPageSelectedEvent) => {
+      const page = e.nativeEvent.position
+      mountTabs(page)
+      setActivePage(page)
+      const shown = highlight.report(page)
+      if (shown !== null) setHighlightedPage(shown)
+    },
+    onPageScrollStateChanged: (e: PageScrollStateChangedNativeEvent) => {
+      if (e.nativeEvent.pageScrollState === "dragging") {
+        highlight.drag()
+        mountTabs(activePage - 1, activePage + 1)
+      }
+    },
+  }
+}
+
 const TabLayout = () => {
   const { theme } = useUnistyles()
   const { t } = useTranslation()
   const {
-    AnimatedPagerView,
     ref,
     activePage,
+    highlightedPage,
+    mountedTabs,
     setPage,
     onPageSelected,
-    onPageScroll,
     onPageScrollStateChanged,
-  } = usePagerView()
-  // Tabs mount on first visit and stay mounted, so hidden tabs don't run their
-  // queries (or re-run them on every DB write) until the user opens them.
-  const mountedTabs = useRef(new Set([0]))
-  mountedTabs.current.add(activePage)
+  } = useTabPager()
   const [fabExpanded, setFabExpanded] = useState(false)
   const { rotateStyle, overlayStyle } = useFabAnimation(fabExpanded)
   const router = useRouter()
   const buttonOrder = useButtonPlacementStore((s) => s.order)
-  const developmentNoticeDismissed = useDevelopmentNoticeStore(
-    (s) => s.dismissed,
-  )
-  const dismissDevelopmentNotice = useDevelopmentNoticeStore((s) => s.dismiss)
   const isRTL = useLanguageStore((s) => s.isRTL)
   const isActiveTab = (index: number) =>
-    activePage === index ? { opacity: 1 } : { opacity: 0.5 }
+    highlightedPage === index ? { opacity: 1 } : { opacity: 0.5 }
   const toggleFab = () => {
     setFabExpanded((prev) => !prev)
   }
@@ -224,14 +288,15 @@ const TabLayout = () => {
           setFabExpanded(false)
           return true
         }
-        if (activePage !== 0) {
+        // The highlighted tab: a pressed tab counts before the pager gets there.
+        if (highlightedPage !== 0) {
           setPage(0)
           return true
         }
         return false
       })
       return () => sub.remove()
-    }, [fabExpanded, activePage, setPage]),
+    }, [fabExpanded, highlightedPage, setPage]),
   )
   const fabOptionsByType: Record<string, FABOption> = {
     income: {
@@ -274,50 +339,29 @@ const TabLayout = () => {
   const fabOptions: FABOption[] = buttonOrder.map(
     (type) => fabOptionsByType[type],
   )
-  useEffect(() => {
-    if (developmentNoticeDismissed || isDevelopmentNoticeHiddenForSession()) {
-      return
-    }
-    // Once per session: this layout remounts after a restore/navigation, which
-    // would otherwise show the notice again (the root upgrade gate does the same).
-    hideDevelopmentNoticeForSession()
-    Alert.alert(
-      t("common.developmentNotice.title"),
-      t("common.developmentNotice.message"),
-      [
-        {
-          text: t("common.developmentNotice.dontShowAgain"),
-          onPress: dismissDevelopmentNotice,
-        },
-        { text: t("common.actions.ok") },
-      ],
-    )
-  }, [developmentNoticeDismissed, dismissDevelopmentNotice, t])
-
   return (
     <View style={styles.container}>
       {/* PAGER */}
       <ActiveTabContext.Provider value={activePage}>
-        <AnimatedPagerView
+        <PagerView
           collapsable={false}
           ref={ref}
           style={styles.pager}
           initialPage={0}
           layoutDirection={isRTL ? DirectionEnum.RTL : DirectionEnum.LTR}
           onPageSelected={onPageSelected}
-          onPageScroll={onPageScroll}
           onPageScrollStateChanged={onPageScrollStateChanged}
         >
           {TABS.map((tab, i) =>
-            mountedTabs.current.has(i) ? (
+            mountedTabs.has(i) ? (
               <TabIndexContext.Provider key={tab.key} value={i}>
-                <tab.component />
+                {tab.screen}
               </TabIndexContext.Provider>
             ) : (
               <RNView key={tab.key} collapsable={false} />
             ),
           )}
-        </AnimatedPagerView>
+        </PagerView>
       </ActiveTabContext.Provider>
 
       <RNView

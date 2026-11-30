@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
@@ -31,10 +31,8 @@ import {
   useTransactionListFilters,
 } from "~/hooks/use-transaction-list-state"
 import { useTransfersPreferencesStore } from "~/stores/transfers-preferences.store"
-import {
-  TransactionSubTypeEnum,
-  TransactionTypeEnum,
-} from "~/types/transactions"
+import { TransactionTypeEnum } from "~/types/transactions"
+import { getAccountTotals } from "~/utils/detail-totals"
 import { logger } from "~/utils/logger"
 import { Toast } from "~/utils/toast"
 import { hasActiveFilters } from "~/utils/transaction-list-utils"
@@ -51,6 +49,7 @@ export default function AccountDetailsScreen() {
     filterState,
     setFilterState,
     searchState,
+    listSearchState,
     setSearchState,
     showFilters,
     toggleFilters,
@@ -62,9 +61,14 @@ export default function AccountDetailsScreen() {
   const liveAccount = accountsQuery.data.find((a) => a.id === accountId)
   // Keep the account on screen after it is deleted, so the delete sheet is not
   // unmounted before it has closed and the screen leaves.
-  const lastAccount = useRef(liveAccount)
-  if (liveAccount) lastAccount.current = liveAccount
-  const account = liveAccount ?? lastAccount.current
+  const [lastAccount, setLastAccount] = useState(liveAccount)
+  if (
+    liveAccount &&
+    liveAccount.updatedAt.getTime() !== lastAccount?.updatedAt.getTime()
+  ) {
+    setLastAccount(liveAccount)
+  }
+  const account = liveAccount ?? lastAccount
   useEffect(() => {
     if (!deleteSheetVisible || !accountId) return
     getAccountTransactionCount(accountId).then(setTransactionCount)
@@ -81,28 +85,15 @@ export default function AccountDetailsScreen() {
         }
       : {},
   )
-  const { monthIn, monthOut, monthNet } = (() => {
-    let in_ = 0
-    let out = 0
-    for (const t of transactionsFull) {
-      if (t.isPending || t.isDeleted) continue
-      // Loan cash flows (opening entry + repayments) are not generic income/expense.
-      if (t.loanId != null) continue
-      if (t.type === TransactionTypeEnum.INCOME) {
-        in_ += t.amount
-      } else if (t.type === TransactionTypeEnum.EXPENSE) {
-        if (t.subtype === TransactionSubTypeEnum.REFUND) {
-          out -= t.amount
-        } else {
-          out += t.amount
-        }
-      } else if (!excludeFromTotals && t.isTransfer) {
-        if (t.amount > 0) in_ += t.amount
-        else out += Math.abs(t.amount)
-      }
-    }
-    return { monthIn: in_, monthOut: out, monthNet: in_ - out }
-  })()
+  const {
+    income: monthIn,
+    expense: monthOut,
+    net: monthNet,
+  } = getAccountTotals(
+    transactionsFull,
+    { filterState, searchState: listSearchState },
+    excludeFromTotals,
+  )
   const isArchived = account?.isArchived ?? false
   const handleDelete = async () => {
     if (!accountId) return false
@@ -127,7 +118,7 @@ export default function AccountDetailsScreen() {
       Toast.error({ title: t("common.toast.error") })
     }
   }
-  const filtersApplied = hasActiveFilters(filterState, searchState)
+  const filtersApplied = hasActiveFilters(filterState, listSearchState)
   useLayoutEffect(() => {
     navigation.setOptions({
       title: account?.name ?? "",
@@ -285,6 +276,11 @@ export default function AccountDetailsScreen() {
           style={styles.summaryNetAmount}
         />
       </View>
+      {filtersApplied && (
+        <Text variant="small" style={styles.filteredNote}>
+          {t("screens.home.summary.filtered")}
+        </Text>
+      )}
     </>
   )
   return (
@@ -309,7 +305,7 @@ export default function AccountDetailsScreen() {
       <TransactionSectionList
         transactionsFull={transactionsFull}
         filterState={filterState}
-        searchState={searchState}
+        searchState={listSearchState}
         showUpcoming
         ListHeaderComponent={headerContent}
       />
@@ -475,5 +471,11 @@ const styles = StyleSheet.create((theme) => ({
   summaryNetAmount: {
     ...theme.typography.bodyLarge,
     fontWeight: "700",
+  },
+  filteredNote: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    color: theme.colors.onSecondary,
+    opacity: 0.6,
   },
 }))

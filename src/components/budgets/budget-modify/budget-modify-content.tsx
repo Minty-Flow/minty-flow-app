@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useNavigation, useRouter } from "expo-router"
+import { useRouter } from "expo-router"
 import { useState } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { ChangeIconInline } from "~/components/change-icon-inline"
@@ -42,6 +42,7 @@ import {
   type AddBudgetFormSchema,
   addBudgetSchema,
 } from "~/schemas/budgets.schema"
+import { useBudgetPaceStore } from "~/stores/budget-pace.store"
 import { getThemeStrict } from "~/styles/theme/registry"
 import { BudgetPeriodEnum } from "~/types/budgets"
 import { NewEnum } from "~/types/new"
@@ -70,6 +71,8 @@ export function BudgetModifyContent({
 }: BudgetModifyContentProps) {
   const { t } = useTranslation()
   const [footerHeight, setFooterHeight] = useState(0)
+  // An unusable amount expression (e.g. 5/0) shows its own error; do not save over it.
+  const [amountInvalid, setAmountInvalid] = useState(false)
   const router = useRouter()
   const isAddMode = budgetModifyId === NewEnum.NEW || !budgetModifyId
   const handleGoBack = () => {
@@ -79,7 +82,6 @@ export function BudgetModifyContent({
     control,
     handleSubmit: handleFormSubmit,
     formState: { errors, isDirty, isSubmitting },
-    watch,
     setValue,
   } = useForm<AddBudgetFormSchema>({
     resolver: zodResolver(addBudgetSchema),
@@ -98,26 +100,30 @@ export function BudgetModifyContent({
       isActive: budget?.isActive ?? true,
     },
   })
-  const formName = watch("name")
-  const formIcon = watch("icon")
-  const formColorSchemeName = watch("colorSchemeName")
-  const watchedCurrencyCode = watch("currencyCode")
-  const watchedAmount = watch("amount")
-  const watchedAccountIds = watch("accountIds")
-  const watchedPeriod = watch("period")
-  const watchedCategoryIds = watch("categoryIds")
-  const watchedAlertThreshold = watch("alertThreshold")
-  const watchedStartDate = watch("startDate")
-  const watchedEndDate = watch("endDate")
-  const isActive = watch("isActive")
-  const navigation = useNavigation()
+  const formIcon = useWatch({ control, name: "icon" })
+  const formColorSchemeName = useWatch({ control, name: "colorSchemeName" })
+  const watchedCurrencyCode = useWatch({ control, name: "currencyCode" })
+  const watchedAmount = useWatch({ control, name: "amount" })
+  const watchedAccountIds = useWatch({ control, name: "accountIds" })
+  const watchedPeriod = useWatch({ control, name: "period" })
+  const watchedCategoryIds = useWatch({ control, name: "categoryIds" })
+  const watchedAlertThreshold = useWatch({ control, name: "alertThreshold" })
+  const watchedStartDate = useWatch({ control, name: "startDate" })
+  const watchedEndDate = useWatch({ control, name: "endDate" })
+  const isActive = useWatch({ control, name: "isActive" })
   const [unsavedSheetVisible, setUnsavedSheetVisible] = useState(false)
   const { allowNavigation } = useNavigationGuard({
-    navigation,
     when: isDirty && !isSubmitting,
     onBlock: () => setUnsavedSheetVisible(true),
   })
   const [deleteSheetVisible, setDeleteSheetVisible] = useState(false)
+  // Applies at once, like the Active switch's neighbours outside the form.
+  const paceAlertOff = useBudgetPaceStore((s) =>
+    budget ? s.disabledBudgetIds.includes(budget.id) : false,
+  )
+  const setPaceAlertOff = (off: boolean) => {
+    if (budget) useBudgetPaceStore.getState().setDisabled(budget.id, off)
+  }
   const startDatePicker = useDateTimePicker({
     onConfirm: (date) =>
       setValue("startDate", date.getTime(), { shouldDirty: true }),
@@ -161,6 +167,7 @@ export function BudgetModifyContent({
         return false
       }
       await deleteBudgetById(budgetModifyId)
+      useBudgetPaceStore.getState().forget(budgetModifyId)
     } catch (error) {
       logger.error("Error deleting budget", { error })
       Toast.error({
@@ -283,6 +290,7 @@ export function BudgetModifyContent({
                 name="amount"
                 render={({ field: { onChange, value } }) => (
                   <SmartAmountInput
+                    onInvalidChange={setAmountInvalid}
                     valueMinor={value}
                     onChangeMinor={onChange}
                     currencyCode={watchedCurrencyCode}
@@ -469,6 +477,27 @@ export function BudgetModifyContent({
                 </ListItem>
               )}
             />
+
+            {!isAddMode && budget && (
+              <ListItem
+                style={budgetModifyStyles.switchRow}
+                onPress={() => setPaceAlertOff(!paceAlertOff)}
+              >
+                <View style={budgetModifyStyles.switchLeft}>
+                  <IconSvg name="alert-triangle" size={24} />
+                  <Text
+                    variant="default"
+                    style={budgetModifyStyles.switchLabel}
+                  >
+                    {t("screens.settings.budgets.form.paceAlertLabel")}
+                  </Text>
+                </View>
+                <Switch
+                  value={!paceAlertOff}
+                  onValueChange={(on) => setPaceAlertOff(!on)}
+                />
+              </ListItem>
+            )}
           </View>
 
           {!isAddMode && <Separator />}
@@ -501,12 +530,14 @@ export function BudgetModifyContent({
 
       <ModifyFormFooter
         onHeightChange={setFooterHeight}
-        formName={formName}
+        control={control}
         isAddMode={isAddMode}
         isDirty={isDirty}
         isSubmitting={isSubmitting}
         onCancel={handleGoBack}
-        onSave={handleSubmit}
+        onSave={() => {
+          if (!amountInvalid) handleSubmit()
+        }}
       />
 
       <BudgetFormSheets

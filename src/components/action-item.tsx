@@ -5,6 +5,7 @@ import { IconSvg, type IconSvgName } from "~/components/icons"
 import { ActivityIndicatorMinty } from "~/components/ui/activity-indicator-minty"
 import { ChevronIcon } from "~/components/ui/chevron-icon"
 import { ListItem } from "~/components/ui/list-item"
+import { NewBadge } from "~/components/ui/new-badge"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 
@@ -66,11 +67,7 @@ export function ActionItem({
         <ActivityIndicatorMinty size="small" />
       ) : (
         <View style={styles.trailing}>
-          {isNew && (
-            <View style={styles.newBadge}>
-              <Text style={styles.newBadgeText}>{t("common.states.new")}</Text>
-            </View>
-          )}
+          {isNew && <NewBadge />}
           <ChevronIcon direction="trailing" size={18} />
         </View>
       )}
@@ -122,17 +119,6 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  newBadge: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius,
-  },
-  newBadgeText: {
-    fontSize: theme.typography.labelSmall.fontSize,
-    fontWeight: "600",
-    color: theme.colors.onPrimary,
   },
   badgeText: {
     fontSize: theme.typography.labelSmall.fontSize,

@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react"
-import type { View } from "react-native"
+import type { ViewInstance } from "react-native"
 
 import { useScrollIntoViewContext } from "~/contexts/scroll-into-view-context"
 /**
@@ -9,7 +9,7 @@ import { useScrollIntoViewContext } from "~/contexts/scroll-into-view-context"
  */
 export function useScrollIntoView() {
   const ctx = useScrollIntoViewContext()
-  const wrapperRef = useRef<View>(null)
+  const wrapperRef = useRef<ViewInstance>(null)
   const scrollIntoView = useCallback(() => {
     if (!ctx || !wrapperRef.current) return
     // Two frames: the caller triggers this alongside a state update (e.g.

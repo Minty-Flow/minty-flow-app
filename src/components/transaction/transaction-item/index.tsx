@@ -207,7 +207,7 @@ export const TransactionItem = ({
     ? ` • ${formatFriendlyDate(transactionDate)}, ${formatReadableTime(transactionDate)}`
     : ` • ${formatReadableTime(transactionDate)}`
   const subtitleText = `${accountLabel}${categorySegment}${timeSegment}`
-  const showRecurringBadge = isUpcoming && isAutoRecurring
+  const showRecurringBadge = isAutoRecurring
   // CSI-2: the "Upcoming" chip follows `kind`, not the section variant, so it
   // also shows in the main list. Pending recurring instances keep the recurring
   // indicator instead (their kind is subscription/repetitive, not upcoming).

@@ -1,6 +1,6 @@
 import type { RefObject } from "react"
 import { useTranslation } from "react-i18next"
-import { TextInput } from "react-native"
+import { TextInput, type TextInputInstance } from "react-native"
 
 import type { TransactionType } from "~/types/transactions"
 
@@ -13,7 +13,7 @@ interface AmountInputRowProps {
   type?: TransactionType
   displayValue: string
   placeholder: string
-  inputRef: RefObject<TextInput | null>
+  inputRef: RefObject<TextInputInstance | null>
   maxLength: number
   onChangeText: (text: string) => void
   onSubmitEditing: () => void

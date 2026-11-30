@@ -4,24 +4,15 @@ import { persist } from "zustand/middleware"
 
 import { mmkvJSONStorage } from "~/utils/mmkv-storage"
 
+// Same storage and name as the launch alert this card replaced, so whoever
+// chose "Don't show again" there does not see the card.
 const developmentNoticeStorage = createMMKV({
   id: "development-notice-storage",
 })
 
-let developmentNoticeHiddenForSession = false
-
-export function hideDevelopmentNoticeForSession() {
-  developmentNoticeHiddenForSession = true
-}
-
-export function isDevelopmentNoticeHiddenForSession() {
-  return developmentNoticeHiddenForSession
-}
-
 interface DevelopmentNoticeStore {
   dismissed: boolean
   dismiss: () => void
-  reset: () => void
 }
 
 export const useDevelopmentNoticeStore = create<DevelopmentNoticeStore>()(
@@ -29,10 +20,6 @@ export const useDevelopmentNoticeStore = create<DevelopmentNoticeStore>()(
     (set) => ({
       dismissed: false,
       dismiss: () => set({ dismissed: true }),
-      reset: () => {
-        developmentNoticeHiddenForSession = false
-        set({ dismissed: false })
-      },
     }),
     {
       name: "development-notice-store",

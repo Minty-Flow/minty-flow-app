@@ -1,26 +1,31 @@
 import { useRouter } from "expo-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { FlatList } from "react-native"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
+import { ConfirmSheet } from "~/components/confirm-sheet"
 import { FooterBar } from "~/components/footer-bar"
 import { footerBarStyles } from "~/components/footer-bar.styles"
-import { IconSvg } from "~/components/icons"
 import { Money } from "~/components/money"
 import { Button } from "~/components/ui/button"
+import { ChevronIcon } from "~/components/ui/chevron-icon"
+import { Chip } from "~/components/ui/chips"
 import { EmptyState } from "~/components/ui/empty-state"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useActiveAccounts } from "~/database/drizzle/read-models/account-read-model"
+import { useAllLoans } from "~/database/drizzle/read-models/loan-read-model"
 import {
   getBillSummary,
   getBillTotal,
+  getSettlementPlan,
+  type SettlementAction,
   useBillSplitterStore,
 } from "~/stores/bill-splitter.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
-import type { BillSummaryEntry } from "~/types/bill-splitter"
+import type { BillSummaryEntry, Participant } from "~/types/bill-splitter"
 import { LoanTypeEnum } from "~/types/loans"
 import { NewEnum } from "~/types/new"
 import { Toast } from "~/utils/toast"
@@ -34,68 +39,165 @@ export default function SummaryScreen() {
   const participants = useBillSplitterStore((s) => s.participants)
   const items = useBillSplitterStore((s) => s.items)
   const payerId = useBillSplitterStore((s) => s.payerId)
+  const selfId = useBillSplitterStore((s) => s.selfId)
   const accountId = useBillSplitterStore((s) => s.accountId)
   const setPayerId = useBillSplitterStore((s) => s.setPayerId)
+  const setSelfId = useBillSplitterStore((s) => s.setSelfId)
+  const recordedIds = useBillSplitterStore((s) => s.recordedIds)
+  const clearBill = useBillSplitterStore((s) => s.clearBill)
   const setCurrencyCode = useBillSplitterStore((s) => s.setCurrencyCode)
   useEffect(() => {
     if (!billCurrency) setCurrencyCode(currency)
   }, [billCurrency, currency, setCurrencyCode])
   const summary = getBillSummary(items, participants)
   const totalBill = getBillTotal(items)
-  // Amount the payer themselves owes (their own share of the bill)
-  const payerEntry = summary.find((s) => s.participantId === payerId) ?? null
-  // Debtors whose loan form was already opened, so a re-tap does not queue a
-  // second loan for the same person.
-  const [doneIds, setDoneIds] = useState<string[]>([])
+  // The user's own share of the bill
+  const selfEntry = summary.find((s) => s.participantId === selfId) ?? null
+  const plan = getSettlementPlan(items, participants, selfId, payerId)
+  const hasItemPayers = items.some((i) => i.payerId)
+  const actionFor = (participantId: string) =>
+    plan.find((a) => a.participantId === participantId)
+  const isRecorded = (participantId: string) =>
+    recordedIds.includes(participantId)
+  const allRecorded =
+    plan.length > 0 && plan.every((a) => isRecorded(a.participantId))
+  // Offer to clear only when the last entry is saved while the user is here,
+  // not every time a finished bill is reopened.
+  const [billDoneVisible, setBillDoneVisible] = useState(false)
+  const wasAllRecorded = useRef(allRecorded)
+  useEffect(() => {
+    if (allRecorded && !wasAllRecorded.current) setBillDoneVisible(true)
+    wasAllRecorded.current = allRecorded
+  }, [allRecorded])
+  // Picking "who you are" first also fills "who paid" with the same person,
+  // the common case; the user can still change the payer after.
+  const handleSelectSelf = (id: string | null) => {
+    if (!payerId || payerId === selfId) setPayerId(id)
+    setSelfId(id)
+  }
+  // A deleted or not restored loan leaves a dead id behind: link only to
+  // loans that exist. The person stays recorded either way.
+  const loans = useAllLoans()
+  const linkedLoanId = (participantId: string) => {
+    const loanId = participants.find((p) => p.id === participantId)?.loanId
+    return loans.some((loan) => loan.id === loanId) ? loanId : undefined
+  }
+
   const accounts = useActiveAccounts()
   // An archived or deleted account would prefill the loan form with a dead id.
   const hasValidAccount = accounts.some((a) => a.id === accountId)
-  const hasPendingDebtor = summary.some(
-    (s) =>
-      s.participantId !== payerId &&
-      s.owedAmount > 0 &&
-      !doneIds.includes(s.participantId),
-  )
-  const handleGenerateLoan = (entry: BillSummaryEntry) => {
+  const nextAction = plan.find((a) => !isRecorded(a.participantId))
+  const handleAction = (action: SettlementAction) => {
     if (!accountId || !hasValidAccount) {
       Toast.warn({
         title: t("screens.settings.billSplitter.summary.noAccount"),
       })
       return
     }
-    if (!payerId) {
-      Toast.warn({
-        title: t("screens.settings.billSplitter.summary.noPayer"),
+    const description = t(
+      "screens.settings.billSplitter.summary.loanDescription",
+    )
+    if (action.kind === "share") {
+      router.push({
+        pathname: "/transaction/[id]",
+        params: {
+          id: NewEnum.NEW,
+          type: "expense",
+          accountId,
+          amount: action.amount.toString(),
+          title: description,
+          billParticipantId: action.participantId,
+        },
       })
       return
     }
-    setDoneIds((ids) => [...ids, entry.participantId])
     router.push({
       pathname: "/settings/loans/[loanId]/modify",
       params: {
         loanId: NewEnum.NEW,
-        prefillName: entry.name,
-        prefillDescription: t(
-          "screens.settings.billSplitter.summary.loanDescription",
-        ),
+        prefillName: action.name,
+        prefillDescription: description,
         prefillAccountId: accountId,
-        prefillAmount: entry.owedAmount.toString(),
-        prefillLoanType: LoanTypeEnum.LENT,
+        prefillAmount: action.amount.toString(),
+        prefillLoanType:
+          action.kind === "lent" ? LoanTypeEnum.LENT : LoanTypeEnum.BORROWED,
+        billParticipantId: action.participantId,
       },
     })
   }
+  const actionHint = (action: SettlementAction) => {
+    if (isRecorded(action.participantId))
+      return t("screens.settings.billSplitter.summary.recorded")
+    if (action.kind === "share")
+      return t("screens.settings.billSplitter.summary.recordShare")
+    if (action.kind === "borrowed")
+      return t("screens.settings.billSplitter.summary.youOwe")
+    return t("screens.settings.billSplitter.summary.owesYou")
+  }
+  const renderPeopleChips = (
+    selectedId: string | null,
+    onSelect: (id: string | null) => void,
+  ) => (
+    <FlatList
+      horizontal
+      data={participants}
+      keyExtractor={(participant: Participant) => participant.id}
+      renderItem={({ item: participant }) => {
+        const isSelected = participant.id === selectedId
+        return (
+          <Chip
+            label={participant.name}
+            selected={isSelected}
+            hideCheck
+            onPress={() => onSelect(isSelected ? null : participant.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isSelected }}
+          />
+        )
+      }}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.chipsRow}
+    />
+  )
   const renderItem = ({ item }: { item: BillSummaryEntry }) => {
-    const isPayer = item.participantId === payerId
+    const isSelf = item.participantId === selfId
+    const action = actionFor(item.participantId)
+    const canAct = !!action && !isRecorded(item.participantId)
+    const loanId = linkedLoanId(item.participantId)
+    const canPress = canAct || !!loanId
+    // A loan stays linked even if later edits leave this person no action.
+    const hint = loanId
+      ? t("screens.settings.billSplitter.summary.loanCreated")
+      : action && actionHint(action)
+    const handlePress = () => {
+      if (loanId) {
+        router.push({
+          pathname: "/settings/loans/[loanId]",
+          params: { loanId },
+        })
+      } else if (action && canAct) {
+        handleAction(action)
+      }
+    }
     return (
       <Pressable
-        style={[styles.summaryCard, isPayer && styles.summaryCardPayer]}
-        onPress={() => !isPayer && handleGenerateLoan(item)}
-        disabled={isPayer}
+        style={[styles.summaryCard, !canPress && styles.summaryCardInactive]}
+        onPress={handlePress}
+        accessibilityRole="button"
+        accessibilityHint={hint}
+        disabled={!canPress}
       >
-        <Text style={styles.nameText} numberOfLines={1}>
-          {item.name}
-          {isPayer ? ` (${t("common.you")})` : ""}
-        </Text>
+        <View style={styles.nameBlock}>
+          <Text style={styles.nameText} numberOfLines={1}>
+            {item.name}
+            {isSelf ? ` (${t("common.you")})` : ""}
+          </Text>
+          {hint ? (
+            <Text variant="small" style={styles.hintText} numberOfLines={1}>
+              {hint}
+            </Text>
+          ) : null}
+        </View>
         <View style={styles.amountContainer}>
           <Money
             value={item.owedAmount}
@@ -103,9 +205,9 @@ export default function SummaryScreen() {
             hideSign
             style={styles.amountText}
           />
-          {!isPayer ? (
-            <IconSvg
-              name="chevron-right-outline"
+          {canPress ? (
+            <ChevronIcon
+              direction="trailing"
               size={16}
               color={theme.colors.onSecondary}
             />
@@ -127,40 +229,23 @@ export default function SummaryScreen() {
               {t("screens.settings.billSplitter.summary.title")}
             </Text>
 
-            {/* Inline payer chip selector */}
             <View style={styles.payerSection}>
               <Text style={styles.payerLabel}>
                 {t("screens.settings.billSplitter.summary.whoAreYou.title")}
               </Text>
-              <FlatList
-                horizontal
-                data={participants}
-                keyExtractor={(participant) => participant.id}
-                renderItem={({ item: participant }) => {
-                  const isSelected = participant.id === payerId
-                  return (
-                    <Pressable
-                      onPress={() =>
-                        setPayerId(isSelected ? null : participant.id)
-                      }
-                      style={[styles.chip, isSelected && styles.chipSelected]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          isSelected && styles.chipTextSelected,
-                        ]}
-                      >
-                        {participant.name}
-                      </Text>
-                    </Pressable>
-                  )
-                }}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipsRow}
-              />
+              {renderPeopleChips(selfId, handleSelectSelf)}
+            </View>
+
+            <View style={styles.payerSection}>
+              <Text style={styles.payerLabel}>
+                {t("screens.settings.billSplitter.summary.whoPaid")}
+              </Text>
+              {hasItemPayers ? (
+                <Text variant="small" style={styles.hintText}>
+                  {t("screens.settings.billSplitter.summary.whoPaidHint")}
+                </Text>
+              ) : null}
+              {renderPeopleChips(payerId, setPayerId)}
             </View>
 
             {/* Total summary: total bill and, once a payer is chosen, their own share */}
@@ -176,13 +261,13 @@ export default function SummaryScreen() {
                   style={styles.totalsAmount}
                 />
               </View>
-              {payerEntry ? (
+              {selfEntry ? (
                 <View style={styles.totalsRow}>
                   <Text style={styles.totalsLabel}>
                     {t("screens.settings.billSplitter.summary.owedToYou")}
                   </Text>
                   <Money
-                    value={payerEntry.owedAmount}
+                    value={selfEntry.owedAmount}
                     currency={currency}
                     hideSign
                     style={styles.totalsAmount}
@@ -204,17 +289,9 @@ export default function SummaryScreen() {
       {/* Bottom action — disabled until payer is selected */}
       <FooterBar>
         <Button
-          onPress={() => {
-            // One form per tap: pushing several at once stacks them.
-            const next = summary.find(
-              (s) =>
-                s.participantId !== payerId &&
-                s.owedAmount > 0 &&
-                !doneIds.includes(s.participantId),
-            )
-            if (next) handleGenerateLoan(next)
-          }}
-          disabled={!payerId || !hasPendingDebtor}
+          // One form per tap: pushing several at once stacks them.
+          onPress={() => nextAction && handleAction(nextAction)}
+          disabled={!nextAction}
           style={footerBarStyles.button}
         >
           <Text>
@@ -222,6 +299,20 @@ export default function SummaryScreen() {
           </Text>
         </Button>
       </FooterBar>
+
+      <ConfirmSheet
+        visible={billDoneVisible}
+        onRequestClose={() => setBillDoneVisible(false)}
+        onConfirm={clearBill}
+        onConfirmed={() => router.back()}
+        title={t("screens.settings.billSplitter.summary.billDone.title")}
+        description={t(
+          "screens.settings.billSplitter.summary.billDone.description",
+        )}
+        confirmLabel={t("common.actions.clear")}
+        cancelLabel={t("screens.settings.billSplitter.summary.billDone.keep")}
+        icon="check-outline"
+      />
     </View>
   )
 }
@@ -261,26 +352,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: 8,
     paddingBottom: 4,
   },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: `${theme.colors.onSurface}10`,
-    borderWidth: 1,
-    borderColor: theme.colors.semantic.semi,
-  },
-  chipSelected: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  chipText: {
-    fontSize: theme.typography.labelLarge.fontSize,
-    fontWeight: "500",
-    color: theme.colors.onSurface,
-  },
-  chipTextSelected: {
-    color: theme.colors.onPrimary,
-  },
   // Totals summary card
   totalsCard: {
     borderRadius: 16,
@@ -318,11 +389,18 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     borderColor: theme.colors.semantic.semi,
   },
-  summaryCardPayer: {
+  summaryCardInactive: {
     opacity: 0.5,
   },
-  nameText: {
+  nameBlock: {
     flex: 1,
+    gap: 2,
+  },
+  hintText: {
+    fontSize: theme.typography.labelSmall.fontSize,
+    color: theme.colors.onSecondary,
+  },
+  nameText: {
     fontSize: theme.typography.bodyLarge.fontSize,
     fontWeight: "600",
     color: theme.colors.onSurface,

@@ -32,7 +32,15 @@ const billSplitterStorage = createMMKV({
 interface BillSplitterState {
   participants: Participant[]
   items: BillItem[]
+  /** Who paid the bill. */
   payerId: string | null
+  /** Which participant is the user. */
+  selfId: string | null
+  /**
+   * Participants whose loan or share expense was saved. Lives in the store,
+   * not the screen, so leaving and coming back cannot record anyone twice.
+   */
+  recordedIds: string[]
   accountId: string | null
   currencyCode: string | null
 
@@ -42,9 +50,15 @@ interface BillSplitterState {
   updateItem: (id: string, item: Omit<BillItem, "id">) => void
   removeItem: (id: string) => void
   setPayerId: (id: string | null) => void
+  setSelfId: (id: string | null) => void
+  markRecorded: (participantId: string, loanId?: string) => void
   setAccountId: (id: string | null) => void
   setCurrencyCode: (currencyCode: string) => void
-  clearBill: () => void
+  /**
+   * Start a new bill. By default keeps the people (participants, who the user
+   * is, the account); `everything` wipes them too.
+   */
+  clearBill: (options?: { everything?: boolean }) => void
 }
 
 /**
@@ -53,12 +67,24 @@ interface BillSplitterState {
 const generateId = () =>
   Math.random().toString(36).substring(2) + Date.now().toString(36)
 
+const EMPTY_BILL = {
+  participants: [],
+  items: [],
+  payerId: null,
+  selfId: null,
+  recordedIds: [],
+  accountId: null,
+  currencyCode: null,
+}
+
 export const useBillSplitterStore = create<BillSplitterState>()(
   persist(
     (set) => ({
       participants: [],
       items: [],
       payerId: null,
+      selfId: null,
+      recordedIds: [],
       accountId: null,
       currencyCode: null,
 
@@ -72,15 +98,20 @@ export const useBillSplitterStore = create<BillSplitterState>()(
           participants: state.participants.filter((p) => p.id !== id),
           items: state.items.map((item) => {
             const newSplits = item.splits.filter((s) => s.participantId !== id)
+            // An item paid by the removed person falls back to the bill payer.
+            const payerId = item.payerId === id ? undefined : item.payerId
             if (item.splitEvenly) {
               return {
                 ...item,
+                payerId,
                 splits: redistributeEvenly(newSplits),
               }
             }
-            return { ...item, splits: newSplits }
+            return { ...item, payerId, splits: newSplits }
           }),
           payerId: state.payerId === id ? null : state.payerId,
+          selfId: state.selfId === id ? null : state.selfId,
+          recordedIds: state.recordedIds.filter((r) => r !== id),
         })),
 
       addItem: (item) => {
@@ -109,6 +140,18 @@ export const useBillSplitterStore = create<BillSplitterState>()(
         })),
 
       setPayerId: (id) => set({ payerId: id }),
+      setSelfId: (id) => set({ selfId: id }),
+      markRecorded: (participantId, loanId) =>
+        set((state) =>
+          state.recordedIds.includes(participantId)
+            ? state
+            : {
+                recordedIds: [...state.recordedIds, participantId],
+                participants: state.participants.map((p) =>
+                  p.id === participantId ? { ...p, loanId } : p,
+                ),
+              },
+        ),
 
       setAccountId: (id) => set({ accountId: id }),
       setCurrencyCode: (currencyCode) =>
@@ -127,29 +170,41 @@ export const useBillSplitterStore = create<BillSplitterState>()(
               : state.items,
         })),
 
-      clearBill: () =>
-        set({
-          participants: [],
-          items: [],
-          payerId: null,
-          accountId: null,
-          currencyCode: null,
-        }),
+      clearBill: (options) =>
+        set((state) =>
+          options?.everything
+            ? EMPTY_BILL
+            : {
+                // A loan belongs to the bill being cleared, not to the person.
+                participants: state.participants.map(({ id, name }) => ({
+                  id,
+                  name,
+                })),
+                items: [],
+                recordedIds: [],
+                // The user usually pays the next bill; they can change it.
+                payerId: state.selfId,
+              },
+        ),
     }),
     {
       name: "bill-splitter-store",
-      version: 4,
+      version: 6,
       migrate: (persisted, version) => {
         // v4 (#161): PEPE/SHIB went from 8 to 2 minor digits; keep a v3
         // draft and rescale its prices. Older drafts start over, as before.
-        if (version === 3) return rescaleLegacyCryptoDraft(persisted)
-        return {
-          participants: [],
-          items: [],
-          payerId: null,
-          accountId: null,
-          currencyCode: null,
+        // v5 (#213): "who are you" split from "who paid"; until now the user
+        // was always the payer.
+        // v6 (#214): participants gained an optional `loanId`. A v5 draft is
+        // already valid; the people it recorded have no loan to link.
+        if (version === 5) return persisted as BillSplitterState
+        if (version === 3 || version === 4) {
+          const draft = (
+            version === 3 ? rescaleLegacyCryptoDraft(persisted) : persisted
+          ) as Pick<BillSplitterState, "payerId">
+          return { ...draft, selfId: draft.payerId ?? null }
         }
+        return EMPTY_BILL
       },
       storage: mmkvJSONStorage(billSplitterStorage),
     },
@@ -243,4 +298,92 @@ export function getItemAllocations(item: BillItem): Map<string, number> {
     row.amount++
   }
   return new Map(allocations.map((row) => [row.id, row.amount]))
+}
+
+/**
+ * Starting selection for a new item: the same people as `previous` (most
+ * consecutive items are shared by the same group), or everyone when there is
+ * no previous item. Percentages are filled in by the even-split pass.
+ */
+export function getDefaultSplits(
+  participants: Participant[],
+  previous: BillItem | undefined,
+): ItemSplit[] {
+  return participants.map((p) => ({
+    participantId: p.id,
+    selected: previous
+      ? (previous.splits.find((s) => s.participantId === p.id)?.selected ??
+        false)
+      : true,
+    percentage: 0,
+  }))
+}
+
+export type SettlementAction = {
+  participantId: string
+  amount: number
+} /** This participant owes the user, net across all items. */ & (
+  | { kind: "lent"; name: string }
+  /** The user's own share of every item, whoever paid it: an expense. */
+  | { kind: "share" }
+  /** The user owes this participant, net across all items. */
+  | { kind: "borrowed"; name: string }
+)
+
+/**
+ * What the user records for a split bill, one action per participant at most.
+ *
+ * Each item is paid by its own payer, or the bill payer (`defaultPayerId`).
+ * The user's share of every item is one expense, so everything they consumed
+ * counts as spending. Against each other participant the user's position is
+ * netted: what they owe the user for items the user paid, minus what the user
+ * owes them for items they paid. Positive is a lent loan, negative a borrowed
+ * loan, zero records nothing. Debts between other participants do not involve
+ * the user and are left out.
+ *
+ * Invariant: share + lent - borrowed equals what the user paid, so the net
+ * change to the account matches reality (lent opening entries are expenses,
+ * borrowed ones income).
+ *
+ * Empty until the user is chosen and every item has a payer.
+ */
+export function getSettlementPlan(
+  items: BillItem[],
+  participants: Participant[],
+  selfId: string | null,
+  defaultPayerId: string | null,
+): SettlementAction[] {
+  if (!selfId) return []
+  const known = new Set(participants.map((p) => p.id))
+  let share = 0
+  const net = new Map<string, number>()
+  for (const item of items) {
+    const payer = item.payerId ?? defaultPayerId
+    if (!payer || !known.has(payer)) return []
+    const allocations = getItemAllocations(item)
+    share += allocations.get(selfId) ?? 0
+    if (payer === selfId) {
+      for (const [id, amount] of allocations) {
+        if (id !== selfId) net.set(id, (net.get(id) ?? 0) + amount)
+      }
+    } else {
+      net.set(payer, (net.get(payer) ?? 0) - (allocations.get(selfId) ?? 0))
+    }
+  }
+  const plan: SettlementAction[] = []
+  if (share > 0)
+    plan.push({ kind: "share", participantId: selfId, amount: share })
+  for (const p of participants) {
+    const amount = net.get(p.id) ?? 0
+    if (amount > 0)
+      plan.push({ kind: "lent", participantId: p.id, amount, name: p.name })
+    else if (amount < 0)
+      plan.push({
+        kind: "borrowed",
+        participantId: p.id,
+        amount: -amount,
+        name: p.name,
+      })
+  }
+  return plan
 }

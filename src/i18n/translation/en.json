@@ -23,8 +23,6 @@
       "saveChanges": "Save Changes",
       "discard": "Discard",
       "previous": "Previous",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
       "undo": "Undo"
     },
     "states": {
@@ -49,9 +47,10 @@
       "unlockPrompt": "Unlock {{name}}."
     },
     "developmentNotice": {
-      "title": "A quick note",
-      "dontShowAgain": "Don't show again",
-      "message": "Minty Flow is still in development, so data loss may happen. I'm sorry for that. Starting with this release, I'm focused on stability and safer backups for future updates."
+      "title": "Heads up",
+      "message": "Minty Flow is still in development, so you might lose data. Keep a recent backup just in case.",
+      "dontShowAgain": "Got it, don't show again",
+      "backupNow": "Back up now"
     },
     "sheets": {
       "unsavedDescription": "All changes will be lost.",
@@ -184,6 +183,7 @@
       "title": "All Accounts",
       "addNew": "Add new account",
       "addNewAccount": "New Account",
+      "reorderHint": "Hold a card, then drag it to reorder",
       "totalBalance": "Total Balance",
       "countLabel": "Accounts",
       "archivedSection": "Archived",
@@ -249,7 +249,6 @@
     "stats": {
       "moreOptions": "More options",
       "dashboard": {
-        "soon": "Soon",
         "cashFlow": "Cash flow",
         "overspent": "Overspent",
         "saved": "Saved",
@@ -261,14 +260,20 @@
         "topCategories": "Top categories",
         "insights": "Insights",
         "wrappedTitle": "Your {{month}}, wrapped",
-        "wrappedEntries": "{{count}} entries",
+        "wrappedEntries_one": "{{count}} entry",
+        "wrappedEntries_other": "{{count}} entries",
         "wrappedBiggest": "biggest",
         "netWorth": "Net worth",
         "inPeriod": "in {{period}}",
         "calendar": "Calendar",
         "recurring": "Recurring",
         "spendingMap": "Spending map",
-        "noSpendingWindow": "No spending in this window."
+        "noSpendingWindow": "No spending in this window.",
+        "noRecurring": "None in this period.",
+        "recurringCount_one": "{{count}} payment",
+        "recurringCount_other": "{{count}} payments",
+        "places_one": "{{count}} place",
+        "places_other": "{{count}} places"
       },
       "cashFlow": {
         "title": "Cash flow",
@@ -296,7 +301,8 @@
         "categoryAbove": "{{category}} is {{percent}}% above your 3-month average",
         "categoryBelow": "{{category}} is {{percent}}% below your 3-month average",
         "vsAvg": "3-month average:",
-        "frequentSentence": "You logged \"{{title}}\" {{count}} times",
+        "frequentSentence_one": "You logged \"{{title}}\" once",
+        "frequentSentence_other": "You logged \"{{title}}\" {{count}} times",
         "rhythmSentence": "Your priciest day is {{day}}",
         "shapeSentence": "Half your purchases are under"
       },
@@ -309,6 +315,24 @@
         "spentIn": "Spent in {{period}}",
         "less": "Less",
         "more": "More"
+      },
+      "recurring": {
+        "title": "Recurring",
+        "spentIn": "Spent on recurring in {{period}}",
+        "subscriptions": "Subscriptions",
+        "repetitive": "Repetitive",
+        "empty": "No recurring expenses in this period."
+      },
+      "spendingMap": {
+        "title": "Spending map",
+        "showAll": "Show all ({{count}})",
+        "topPlaces": "Top places",
+        "unnamedPlace": "Unnamed place",
+        "offline": "The map needs an internet connection.",
+        "empty": "No expenses with a location in this period.",
+        "entries_one": "{{count}} entry",
+        "entries_other": "{{count}} entries",
+        "retry": "Retry"
       },
       "currency": {
         "showing": "Showing {{currency}}",
@@ -465,6 +489,10 @@
             "showBalanceOnHome": {
               "label": "Show balance on home",
               "description": "Show your total balance above the income and expense summary"
+            },
+            "showPaceOnHome": {
+              "label": "Show budget pace warnings",
+              "description": "List budgets on pace to exceed their limit above the summary"
             }
           }
         },
@@ -728,7 +756,9 @@
             },
             "dailyPace_one": "{{amount}}/day for {{count}} day",
             "dailyPace_other": "{{amount}}/day for {{count}} days"
-          }
+          },
+          "paceWarning": "On pace to exceed by {{amount}}",
+          "paceWarningNamed": "{{name}} is on pace to exceed by {{amount}}"
         },
         "detail": {
           "title": "Budget",
@@ -757,7 +787,11 @@
             "createFailed": "Failed to create budget.",
             "updateFailed": "Failed to update budget.",
             "deleteFailed": "Failed to delete budget."
-          }
+          },
+          "paceAlertLabel": "Pace alert"
+        },
+        "paceNotification": {
+          "body": "On pace to exceed this budget by {{amount}}"
         }
       },
       "loans": {
@@ -794,7 +828,8 @@
           "descriptionPlaceholder": "Optional note about this loan",
           "amountLabel": "Principal Amount",
           "deleteLabel": "Delete Loan",
-          "dueDateLabel": "Due Date"
+          "dueDateLabel": "Due Date",
+          "editLabel": "Edit Loan"
         },
         "detail": {
           "title": "Loan",
@@ -818,7 +853,8 @@
         "initialTransaction": {
           "title": "Loan: {{name}}"
         },
-        "editTitle": "Edit Loan"
+        "editTitle": "Edit Loan",
+        "settledSection": "Settled ({{count}})"
       },
       "tags": {
         "title": "Tags",
@@ -872,7 +908,7 @@
           "clearBill": "Clear",
           "summary": "Summary",
           "addItem": "Add Item",
-          "generateLoans": "Generate Next Loan"
+          "generateLoans": "Record Next"
         },
         "items": {
           "empty": {
@@ -887,7 +923,13 @@
           "quantity": "Multiplier",
           "quantityDescription": "Multiplied to every item, useful for tax",
           "splitEvenly": "Split Evenly",
-          "total": "Total"
+          "total": "Total",
+          "selectAll": "All",
+          "selectNone": "None",
+          "sameAsLast": "Same as last item",
+          "paidBy": "Paid by",
+          "paidByUnset": "Pick who paid this item",
+          "paidByName": "Paid by {{name}}"
         },
         "names": {
           "title": "Participants",
@@ -905,17 +947,35 @@
           "owedToYou": "Your share",
           "selectAccount": "Select an account",
           "noAccount": "Please select an account first.",
-          "noPayer": "Please select who you are first.",
           "noItems": "Add items and participants to see the summary.",
           "loanDescription": "Bill split",
           "whoAreYou": {
             "title": "Who Are You?"
-          }
+          },
+          "whoPaid": "Who Paid?",
+          "recordShare": "Record my share",
+          "youOwe": "You owe them",
+          "owesYou": "Owes you",
+          "recorded": "Recorded",
+          "loanCreated": "Loan created",
+          "billDone": {
+            "title": "Bill done",
+            "description": "Everything is recorded. Clear the items to start a new bill? Participants and the account stay.",
+            "keep": "Keep"
+          },
+          "whoPaidHint": "For items without their own payer"
         },
         "clear": {
           "confirm": {
-            "title": "Clear Bill?",
-            "description": "This will remove all items and reset the bill. Participants will be kept."
+            "title": "Clear Bill?"
+          },
+          "items": {
+            "label": "Clear items",
+            "sublabel": "Remove the items. Keep the participants and account for the next bill."
+          },
+          "everything": {
+            "label": "Clear everything",
+            "sublabel": "Remove items, participants and account."
           }
         }
       },
@@ -984,7 +1044,8 @@
         "importConfirm": {
           "title": "Overwrite all data?",
           "warning": "Everything currently in the app will be erased and replaced with the contents of the file you selected. This cannot be undone. To keep a copy of your current data, cancel and export a backup first.",
-          "recordSummary": "{{count}} records across {{tables}} tables",
+          "recordSummary_one": "{{count}} record across {{tables}} tables",
+          "recordSummary_other": "{{count}} records across {{tables}} tables",
           "restoreSettings": "Also restore settings and profile",
           "confirm": "Overwrite",
           "cancel": "Cancel"
@@ -995,6 +1056,7 @@
           "empty": "No exports yet",
           "emptyDescription": "Exported files will appear here",
           "saveAs": "Save As",
+          "import": "Import",
           "clearAll": "Clear All",
           "remove": "Remove",
           "clearAllConfirmTitle": "Clear Export History?",
@@ -1040,6 +1102,12 @@
         "a11y": {
           "grantNotifications": "Grant notifications permission",
           "permissionWarning": "Notifications permission not granted"
+        },
+        "paceAlerts": {
+          "label": "Budget pace alerts",
+          "description": "Warn me when a budget is on pace to exceed its limit",
+          "sensitivityLabel": "Warn when projected over by",
+          "sensitivityValue": "{{percent}}%"
         }
       },
       "transfers": {
@@ -1261,11 +1329,13 @@
         "unitPrice": "Price per unit",
         "quantity": "Quantity",
         "total": "Items total",
+        "totalWithCount": "Items total · {{units}}",
         "a11y": {
           "count_one": "{{count}} item",
           "count_other": "{{count}} items",
           "added": "Added {{name}}",
           "addRecent": "Add {{name}}, {{price}}",
+          "hideRecent": "Hide {{name}} from recent",
           "recentAdded_one": ", {{count}} added",
           "recentAdded_other": ", {{count}} added",
           "newName": "New item name",
@@ -1275,6 +1345,7 @@
           "remove": "Remove item"
         },
         "recent": "Recent",
+        "editRecent": "Edit",
         "newPlaceholder": "Add an item",
         "needName": "Add a name",
         "needPrice": "Add a price",
@@ -1730,5 +1801,9 @@
     "lastDay": "Last {{day}}",
     "nextDay": "Next {{day}}",
     "weekOf": "Week of {{date}}"
+  },
+  "notificationChannels": {
+    "transactionReminders": "Transaction Reminders",
+    "budgetAlerts": "Budget Alerts"
   }
 }

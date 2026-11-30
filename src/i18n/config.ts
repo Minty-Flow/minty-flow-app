@@ -2,6 +2,7 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
 import { LangCodeEnum } from "~/i18n/language.constants"
+import "~/i18n/plural-rules"
 
 import en from "./translation/en.json" with { type: "json" }
 
@@ -77,8 +78,6 @@ i18n.use(initReactI18next).init({
   interpolation: {
     escapeValue: false, // not needed for react as it escapes by default
   },
-
-  showSupportNotice: false,
 })
 
 export default i18n

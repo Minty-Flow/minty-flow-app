@@ -74,7 +74,10 @@ export default function OnboardingScreen() {
         style={styles.pager}
         initialPage={0}
         layoutDirection={isRTL ? DirectionEnum.RTL : DirectionEnum.LTR}
-        onPageSelected={(e) => setCurrentPage(e.nativeEvent.position)}
+        // Typed here: pager 8's event types do not resolve on React Native 0.88.
+        onPageSelected={(e: { nativeEvent: { position: number } }) =>
+          setCurrentPage(e.nativeEvent.position)
+        }
       >
         {/* Page 1 — Welcome */}
         <View key="0" style={styles.page}>
