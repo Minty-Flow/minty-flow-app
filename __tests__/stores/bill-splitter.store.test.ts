@@ -55,6 +55,60 @@ describe("bill splitter draft upgrade (v4 → v5)", () => {
   })
 })
 
+describe("bill splitter draft upgrade from v5", () => {
+  // Runs the real rehydrate, so the merge with the store defaults is covered.
+  const rehydrate = async (state: unknown, version: number) => {
+    useBillSplitterStore.setState(useBillSplitterStore.getInitialState())
+    useBillSplitterStore.persist.setOptions({
+      storage: {
+        getItem: () => ({ state: state as never, version }),
+        setItem: () => {},
+        removeItem: () => {},
+      },
+    })
+    await useBillSplitterStore.persist.rehydrate()
+    return useBillSplitterStore.getState()
+  }
+  const v5 = {
+    ...draft("USD"),
+    participants: [
+      { id: "a", name: "A" },
+      { id: "b", name: "B" },
+    ],
+    payerId: "a",
+    selfId: "a",
+    recordedIds: ["b"],
+    accountId: "acc",
+  }
+
+  it("keeps the draft and who is recorded, with no loan linked", async () => {
+    const s = await rehydrate(v5, 5)
+    expect(s).toMatchObject(v5)
+    expect(s.participants.every((p) => !p.loanId)).toBe(true)
+  })
+
+  it("defaults recordedIds for a v5 draft saved before it existed", async () => {
+    const { recordedIds: _, ...old } = v5
+    const s = await rehydrate(old, 5)
+    expect(s.items).toHaveLength(1)
+    expect(s.recordedIds).toEqual([])
+  })
+
+  it("still upgrades v3 and v4 drafts to the current shape", async () => {
+    const v3 = await rehydrate({ ...draft("SHIB"), payerId: "a" }, 3)
+    expect(v3.items[0].price).toBe(150_000_050)
+    expect(v3.selfId).toBe("a")
+    expect(v3.recordedIds).toEqual([])
+    const v4 = await rehydrate({ ...draft("USD"), payerId: "a" }, 4)
+    expect(v4.items).toHaveLength(1)
+    expect(v4.selfId).toBe("a")
+  })
+
+  it("starts over from anything older than v3", async () => {
+    expect((await rehydrate(v5, 2)).items).toEqual([])
+  })
+})
+
 describe("getSettlementPlan", () => {
   const people = [
     { id: "me", name: "Me" },
@@ -198,6 +252,25 @@ describe("recorded participants", () => {
     store.getState().markRecorded(store.getState().participants[0].id)
     store.getState().clearBill()
     expect(store.getState().recordedIds).toEqual([])
+  })
+})
+
+describe("linked loan", () => {
+  it("keeps the first loan id and drops it with the bill", () => {
+    const store = useBillSplitterStore
+    store.getState().clearBill({ everything: true })
+    store.getState().addParticipant("A")
+    store.getState().addParticipant("B")
+    const [a, b] = store.getState().participants
+    store.getState().markRecorded(a.id, "loan-1")
+    store.getState().markRecorded(a.id, "loan-2")
+    store.getState().markRecorded(b.id)
+    expect(store.getState().participants.map((p) => p.loanId)).toEqual([
+      "loan-1",
+      undefined,
+    ])
+    store.getState().clearBill()
+    expect(store.getState().participants).toEqual([a, b])
   })
 })
 

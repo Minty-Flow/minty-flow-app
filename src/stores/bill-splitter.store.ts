@@ -51,7 +51,7 @@ interface BillSplitterState {
   removeItem: (id: string) => void
   setPayerId: (id: string | null) => void
   setSelfId: (id: string | null) => void
-  markRecorded: (participantId: string) => void
+  markRecorded: (participantId: string, loanId?: string) => void
   setAccountId: (id: string | null) => void
   setCurrencyCode: (currencyCode: string) => void
   /**
@@ -141,11 +141,16 @@ export const useBillSplitterStore = create<BillSplitterState>()(
 
       setPayerId: (id) => set({ payerId: id }),
       setSelfId: (id) => set({ selfId: id }),
-      markRecorded: (participantId) =>
+      markRecorded: (participantId, loanId) =>
         set((state) =>
           state.recordedIds.includes(participantId)
             ? state
-            : { recordedIds: [...state.recordedIds, participantId] },
+            : {
+                recordedIds: [...state.recordedIds, participantId],
+                participants: state.participants.map((p) =>
+                  p.id === participantId ? { ...p, loanId } : p,
+                ),
+              },
         ),
 
       setAccountId: (id) => set({ accountId: id }),
@@ -170,6 +175,11 @@ export const useBillSplitterStore = create<BillSplitterState>()(
           options?.everything
             ? EMPTY_BILL
             : {
+                // A loan belongs to the bill being cleared, not to the person.
+                participants: state.participants.map(({ id, name }) => ({
+                  id,
+                  name,
+                })),
                 items: [],
                 recordedIds: [],
                 // The user usually pays the next bill; they can change it.
@@ -179,12 +189,15 @@ export const useBillSplitterStore = create<BillSplitterState>()(
     }),
     {
       name: "bill-splitter-store",
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         // v4 (#161): PEPE/SHIB went from 8 to 2 minor digits; keep a v3
         // draft and rescale its prices. Older drafts start over, as before.
         // v5 (#213): "who are you" split from "who paid"; until now the user
         // was always the payer.
+        // v6 (#214): participants gained an optional `loanId`. A v5 draft is
+        // already valid; the people it recorded have no loan to link.
+        if (version === 5) return persisted as BillSplitterState
         if (version === 3 || version === 4) {
           const draft = (
             version === 3 ? rescaleLegacyCryptoDraft(persisted) : persisted

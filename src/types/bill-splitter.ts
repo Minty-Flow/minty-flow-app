@@ -1,6 +1,8 @@
 export interface Participant {
   id: string
   name: string
+  /** The loan saved for this person. It may have been deleted since. */
+  loanId?: string
 }
 
 export interface ItemSplit {

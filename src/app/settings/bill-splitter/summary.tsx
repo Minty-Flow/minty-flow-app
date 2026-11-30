@@ -16,6 +16,7 @@ import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useActiveAccounts } from "~/database/drizzle/read-models/account-read-model"
+import { useAllLoans } from "~/database/drizzle/read-models/loan-read-model"
 import {
   getBillSummary,
   getBillTotal,
@@ -74,6 +75,14 @@ export default function SummaryScreen() {
     if (!payerId || payerId === selfId) setPayerId(id)
     setSelfId(id)
   }
+  // A deleted or not restored loan leaves a dead id behind: link only to
+  // loans that exist. The person stays recorded either way.
+  const loans = useAllLoans()
+  const linkedLoanId = (participantId: string) => {
+    const loanId = participants.find((p) => p.id === participantId)?.loanId
+    return loans.some((loan) => loan.id === loanId) ? loanId : undefined
+  }
+
   const accounts = useActiveAccounts()
   // An archived or deleted account would prefill the loan form with a dead id.
   const hasValidAccount = accounts.some((a) => a.id === accountId)
@@ -154,22 +163,38 @@ export default function SummaryScreen() {
     const isSelf = item.participantId === selfId
     const action = actionFor(item.participantId)
     const canAct = !!action && !isRecorded(item.participantId)
+    const loanId = linkedLoanId(item.participantId)
+    const canPress = canAct || !!loanId
+    // A loan stays linked even if later edits leave this person no action.
+    const hint = loanId
+      ? t("screens.settings.billSplitter.summary.loanCreated")
+      : action && actionHint(action)
+    const handlePress = () => {
+      if (loanId) {
+        router.push({
+          pathname: "/settings/loans/[loanId]",
+          params: { loanId },
+        })
+      } else if (action && canAct) {
+        handleAction(action)
+      }
+    }
     return (
       <Pressable
-        style={[styles.summaryCard, !canAct && styles.summaryCardInactive]}
-        onPress={() => action && canAct && handleAction(action)}
+        style={[styles.summaryCard, !canPress && styles.summaryCardInactive]}
+        onPress={handlePress}
         accessibilityRole="button"
-        accessibilityHint={action ? actionHint(action) : undefined}
-        disabled={!canAct}
+        accessibilityHint={hint}
+        disabled={!canPress}
       >
         <View style={styles.nameBlock}>
           <Text style={styles.nameText} numberOfLines={1}>
             {item.name}
             {isSelf ? ` (${t("common.you")})` : ""}
           </Text>
-          {action ? (
+          {hint ? (
             <Text variant="small" style={styles.hintText} numberOfLines={1}>
-              {actionHint(action)}
+              {hint}
             </Text>
           ) : null}
         </View>
@@ -180,7 +205,7 @@ export default function SummaryScreen() {
             hideSign
             style={styles.amountText}
           />
-          {canAct ? (
+          {canPress ? (
             <IconSvg
               name="chevron-right-outline"
               size={16}

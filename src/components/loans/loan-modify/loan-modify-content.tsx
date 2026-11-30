@@ -153,7 +153,7 @@ export function LoanModifyContent({
   const saveLoan = async (data: AddLoanFormSchema) => {
     const trimmedName = data.name.trim()
     if (isAddMode) {
-      await createLoan({
+      const loanId = await createLoan({
         ...data,
         name: trimmedName,
         description: data.description ?? null,
@@ -166,7 +166,7 @@ export function LoanModifyContent({
         ),
       })
       if (billParticipantId)
-        useBillSplitterStore.getState().markRecorded(billParticipantId)
+        useBillSplitterStore.getState().markRecorded(billParticipantId, loanId)
       allowNavigation()
       handleGoBack()
     } else {
