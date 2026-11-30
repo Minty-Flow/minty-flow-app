@@ -449,6 +449,22 @@ export function getPendingTransactions(): Promise<TransactionWithRelations[]> {
   return getTransactions({ isPending: true, deletedOnly: false })
 }
 
+/** The date of the earliest transaction not in the trash. */
+export function firstTransactionDateQuery() {
+  return drizzleDb
+    .select({ date: transactions.transactionDate })
+    .from(transactions)
+    .where(eq(transactions.isDeleted, 0))
+    .orderBy(transactions.transactionDate)
+    .limit(1)
+}
+
+/** Reads the earliest transaction date now, or undefined with none. */
+export function getFirstTransactionDate(): Date | undefined {
+  const date = firstTransactionDateQuery().get()?.date
+  return date ? new Date(date) : undefined
+}
+
 /** Number of transactions in the trash, across every month. */
 export function useDeletedTransactionCount(): number {
   const result = useLiveQuery(

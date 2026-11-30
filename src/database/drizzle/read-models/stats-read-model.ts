@@ -1,5 +1,5 @@
 import { addWeeks } from "date-fns/addWeeks"
-import { eq, getTableName, sql } from "drizzle-orm"
+import { getTableName, sql } from "drizzle-orm"
 import { useIsFocused } from "expo-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -15,6 +15,7 @@ import {
   type RecurringSpend,
   type SpendingPlace,
 } from "~/database/drizzle/read-models/stats-extras-data"
+import { firstTransactionDateQuery } from "~/database/drizzle/read-models/transaction-read-model"
 import {
   accounts,
   categories,
@@ -211,14 +212,7 @@ export function useStatsRange(
   )
   const _weekStart = useWeekStartStore((s) => s.weekStart)
   const weekStartsOn = getWeekStartsOn()
-  const firstTransaction = useLiveQuery(
-    drizzleDb
-      .select({ date: transactions.transactionDate })
-      .from(transactions)
-      .where(eq(transactions.isDeleted, 0))
-      .orderBy(transactions.transactionDate)
-      .limit(1),
-  )
+  const firstTransaction = useLiveQuery(firstTransactionDateQuery())
   const firstDate = firstTransaction.data[0]?.date
   const dateRange = useMemo(() => {
     if (activePreset === "thisWeek") {
