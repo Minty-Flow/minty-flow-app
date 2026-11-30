@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
 import { IconSvg, type IconSvgName } from "~/components/icons"
+import { ChevronIcon } from "~/components/ui/chevron-icon"
 import { NewBadge } from "~/components/ui/new-badge"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
@@ -32,8 +33,8 @@ export function StatCard({
           {title}
         </Text>
         {onPress ? (
-          <IconSvg
-            name="chevron-right-outline"
+          <ChevronIcon
+            direction="trailing"
             size={16}
             color={theme.colors.semantic.semi}
           />

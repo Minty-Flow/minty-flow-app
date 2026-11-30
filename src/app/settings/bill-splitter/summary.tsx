@@ -7,9 +7,9 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles"
 import { ConfirmSheet } from "~/components/confirm-sheet"
 import { FooterBar } from "~/components/footer-bar"
 import { footerBarStyles } from "~/components/footer-bar.styles"
-import { IconSvg } from "~/components/icons"
 import { Money } from "~/components/money"
 import { Button } from "~/components/ui/button"
+import { ChevronIcon } from "~/components/ui/chevron-icon"
 import { Chip } from "~/components/ui/chips"
 import { EmptyState } from "~/components/ui/empty-state"
 import { Pressable } from "~/components/ui/pressable"
@@ -206,8 +206,8 @@ export default function SummaryScreen() {
             style={styles.amountText}
           />
           {canPress ? (
-            <IconSvg
-              name="chevron-right-outline"
+            <ChevronIcon
+              direction="trailing"
               size={16}
               color={theme.colors.onSecondary}
             />
