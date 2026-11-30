@@ -138,6 +138,9 @@ function SheetBody({
  * index 0 until the native `onDismiss` fires, and the last presented children
  * stay on screen until then, so callers can clear the state behind the content
  * without the sheet emptying mid-animation.
+ *
+ * A sheet must stay mounted while it closes: never render it as
+ * `{entity && <ConfirmSheet />}` when the confirm deletes `entity`.
  */
 export function BottomSheet({
   isPresented,

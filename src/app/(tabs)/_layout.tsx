@@ -9,7 +9,7 @@ import {
   useState,
 } from "react"
 import { useTranslation } from "react-i18next"
-import { Alert, BackHandler, View as RNView } from "react-native"
+import { BackHandler, View as RNView } from "react-native"
 import PagerView, {
   type PagerViewOnPageSelectedEvent,
   type PageScrollStateChangedNativeEvent,
@@ -34,11 +34,6 @@ import { FAB_BUTTON_STYLE } from "~/constants/fab-button"
 import { ActiveTabContext, TabIndexContext } from "~/hooks/use-tab-visibility"
 import { DirectionEnum } from "~/i18n/language.constants"
 import { useButtonPlacementStore } from "~/stores/button-placement.store"
-import {
-  hideDevelopmentNoticeForSession,
-  isDevelopmentNoticeHiddenForSession,
-  useDevelopmentNoticeStore,
-} from "~/stores/development-notice.store"
 import { useLanguageStore } from "~/stores/language.store"
 import { NewEnum } from "~/types/new"
 import { TransactionTypeEnum } from "~/types/transactions"
@@ -277,10 +272,6 @@ const TabLayout = () => {
   const { rotateStyle, overlayStyle } = useFabAnimation(fabExpanded)
   const router = useRouter()
   const buttonOrder = useButtonPlacementStore((s) => s.order)
-  const developmentNoticeDismissed = useDevelopmentNoticeStore(
-    (s) => s.dismissed,
-  )
-  const dismissDevelopmentNotice = useDevelopmentNoticeStore((s) => s.dismiss)
   const isRTL = useLanguageStore((s) => s.isRTL)
   const isActiveTab = (index: number) =>
     highlightedPage === index ? { opacity: 1 } : { opacity: 0.5 }
@@ -348,26 +339,6 @@ const TabLayout = () => {
   const fabOptions: FABOption[] = buttonOrder.map(
     (type) => fabOptionsByType[type],
   )
-  useEffect(() => {
-    if (developmentNoticeDismissed || isDevelopmentNoticeHiddenForSession()) {
-      return
-    }
-    // Once per session: this layout remounts after a restore/navigation, which
-    // would otherwise show the notice again (the root upgrade gate does the same).
-    hideDevelopmentNoticeForSession()
-    Alert.alert(
-      t("common.developmentNotice.title"),
-      t("common.developmentNotice.message"),
-      [
-        {
-          text: t("common.developmentNotice.dontShowAgain"),
-          onPress: dismissDevelopmentNotice,
-        },
-        { text: t("common.actions.ok") },
-      ],
-    )
-  }, [developmentNoticeDismissed, dismissDevelopmentNotice, t])
-
   return (
     <View style={styles.container}>
       {/* PAGER */}
