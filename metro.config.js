@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require("expo/metro-config")
+const { withUnistylesConfig } = require("react-native-unistyles/metro")
 const path = require("node:path")
 
 const config = getDefaultConfig(__dirname)
@@ -43,4 +44,5 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return resolved
 }
 
-module.exports = config
+// Wraps `resolveRequest`, so it has to come after the resolver above.
+module.exports = withUnistylesConfig(config)
