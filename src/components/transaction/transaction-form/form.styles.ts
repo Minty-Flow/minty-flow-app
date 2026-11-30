@@ -201,10 +201,6 @@ export const transactionFormStyles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.bodyLarge.fontSize,
     color: theme.colors.semantic.semi,
   },
-  inlinePickerRowSelected: {
-    backgroundColor: `${theme.colors.primary}15`,
-    borderRadius: theme.radius,
-  },
   kindScrollContent: {
     flexDirection: "row",
     alignItems: "center",
