@@ -74,7 +74,17 @@ const to = "2026-12-31T23:59:59.999Z"
 const attachments = JSON.stringify({
   attachments: JSON.stringify([{ uri: "a.jpg" }]),
 })
-const TITLES = ["Coffee", "  ", null, "Rent 100%", "قهوة", "Café_x", "coffee"]
+const TITLES = [
+  "Coffee",
+  "  ",
+  null,
+  "Rent 100%",
+  "قهوة",
+  "Café_x",
+  "coffee",
+  "École [*]",
+  "Магазин",
+]
 
 beforeAll(() => {
   for (const [id, currencyCode] of [
@@ -247,6 +257,12 @@ const cases: Array<[string, Partial<TransactionListFilterState>, SearchState]> =
     ["a percent sign", {}, search("100%")],
     ["an underscore", {}, search("_x")],
     ["Arabic", {}, search("قهوة")],
+    ["an accented capital", {}, search("É")],
+    ["accented, other case", {}, search("CAFÉ")],
+    ["Cyrillic, other case", {}, search("магазин")],
+    ["exact Cyrillic", {}, search("МАГАЗИН", { matchType: "exact" })],
+    ["GLOB characters", {}, search("é [*]")],
+    ["a lone GLOB character", {}, search("ш*")],
     ["filters together", { accountIds: ["usd"], tagIds: ["t2"] }, search("o")],
   ]
 
@@ -387,11 +403,12 @@ describe("recurring rows", () => {
 })
 
 describe("search letter case", () => {
-  it("ignores it for unaccented Latin letters only", async () => {
+  it("ignores it beyond A to Z", async () => {
     const find = (query: string) =>
       getTransactions({ from, to, list: { filters: F, search: search(query) } })
     expect((await find("CAF")).length).toBeGreaterThan(0)
-    expect((await find("é")).length).toBeGreaterThan(0)
-    expect(await find("É")).toEqual([])
+    expect((await find("É")).length).toBeGreaterThan(0)
+    expect((await find("магазин")).length).toBeGreaterThan(0)
+    expect(await find("é [?]")).toEqual([])
   })
 })
