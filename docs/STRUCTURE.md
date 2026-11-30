@@ -814,7 +814,6 @@
 │       ├── toast.ts
 │       ├── transaction-list-utils.ts
 │       └── transaction-summary.ts
-├── .env
 ├── .env.local
 ├── .env.local.example
 ├── .gitignore

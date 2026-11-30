@@ -9,7 +9,7 @@
     "prebuild": "expo prebuild --clean",
     "build": "cd android && ./gradlew assembleRelease",
     "prebuild:release": "APP_VARIANT=production expo prebuild --clean",
-    "build:release": "pnpm prebuild:release && cd android && ./gradlew bundleRelease && ./gradlew assembleRelease",
+    "build:release": "export APP_VARIANT=production && pnpm prebuild:release && cd android && ./gradlew bundleRelease && ./gradlew assembleRelease",
     "types": "tsc --noEmit",
     "test": "vitest run",
     "prepare": "husky",

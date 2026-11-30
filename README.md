@@ -83,8 +83,8 @@ pnpm ios        # iOS (macOS only)
 ```
 
 These build **Dev Minty Flow**, a separate app with its own data that installs
-next to the real one (`.env` sets `APP_VARIANT=development`). The real app is
-built with `pnpm build:release`. See
+next to the real one. No env file is needed. The real app is built with
+`pnpm build:release`. See
 [CONTRIBUTING.md](CONTRIBUTING.md#dev-app-and-release-app).
 
 ### Useful commands

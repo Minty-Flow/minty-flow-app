@@ -31,9 +31,10 @@ work.
 
 ### Dev app and release app
 
-`.env` sets `APP_VARIANT=development`, so the everyday scripts build
-**Dev Minty Flow**: its own app id (`com.mintyflow.tracker.dev`) and its own
-data, installed next to the real app, never on top of it.
+The everyday scripts build **Dev Minty Flow**: its own app id
+(`com.mintyflow.tracker.dev`) and its own data, installed next to the real app,
+never on top of it. This is the default and needs no env file. Only
+`APP_VARIANT=production`, which `build:release` sets, builds the real app.
 
 ```bash
 pnpm prebuild        # android/ for Dev Minty Flow
@@ -44,8 +45,12 @@ pnpm build:release   # the real Minty Flow: Play bundle and release APKs
 ```
 
 `build:release` regenerates `android/` for the real app. Run `pnpm prebuild`
-before working on the dev app again. Nothing changes when `dev` is merged into
-`main`.
+before working on the dev app again. Always release through `build:release`:
+running Gradle by hand would embed the dev config in the real app. Nothing
+changes when `dev` is merged into `main`.
+
+To sign a release build, copy `.env.local.example` to `.env.local` and fill in
+the keystore passwords.
 
 ## Branch and PR flow
 
