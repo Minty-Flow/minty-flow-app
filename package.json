@@ -21,6 +21,7 @@
     "unused-styles": "node ./scripts/find-unused-styles.mts",
     "check-i18n-keys": "node ./scripts/check-missing-i18n-keys.mts",
     "check-number-formatting": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ./scripts/check-number-formatting.mts",
+    "perf-data": "node ./scripts/generate-perf-data.mts",
     "icons:filled": "svgr --out-dir src/components/icons/filled tabler-icons/icons/filled",
     "icons:outline": "svgr --out-dir src/components/icons/outline tabler-icons/icons/outline",
     "icons:sync": "pnpm icons:filled && pnpm icons:outline && node scripts/generate-icon-barrel.mts"
