@@ -217,6 +217,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   accountName: {
     ...theme.typography.titleSmall,
+    lineHeight: 32,
     fontWeight: "600",
     color: theme.colors.onSecondary,
   },

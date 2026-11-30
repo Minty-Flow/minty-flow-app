@@ -126,7 +126,7 @@ const textStyles = StyleSheet.create((theme) => ({
   h3: {
     color: theme.colors.onSurface,
     ...theme.typography.displaySmall,
-    lineHeight: 32,
+    lineHeight: 40,
     letterSpacing: -0.5,
     fontFamily: Fonts.sans,
   },
