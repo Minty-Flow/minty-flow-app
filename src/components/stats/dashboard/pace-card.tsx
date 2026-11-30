@@ -102,8 +102,10 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
     fontSize: theme.typography.titleSmall.fontSize,
   },
+  // Like the total row: the badge wraps instead of shrinking the amount.
   avgRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
