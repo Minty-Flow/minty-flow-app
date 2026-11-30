@@ -61,7 +61,7 @@
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
     "react-native-enriched-html": "^1.2.0",
-    "react-native-gesture-handler": "~3.3.0",
+    "react-native-gesture-handler": "3.5.0",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-mmkv": "^4.3.1",
     "react-native-nitro-modules": "^0.37.2",
@@ -98,6 +98,7 @@
   "expo": {
     "install": {
       "exclude": [
+        "react-native-gesture-handler",
         "react-native-pager-view",
         "typescript"
       ]
