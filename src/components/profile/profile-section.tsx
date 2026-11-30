@@ -82,6 +82,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   profileName: {
     ...theme.typography.titleMedium,
+    lineHeight: 32,
     fontWeight: "600",
     color: theme.colors.onSurface,
   },
