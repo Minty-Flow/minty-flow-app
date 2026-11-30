@@ -27,6 +27,7 @@ import {
   listConditions,
 } from "./list-conditions"
 
+/** Sums the rows of the dated list, so the pending filter applies too. */
 export function summaryQuery(from: string, to: string, scope: ListScope) {
   // Qualified by hand: a bare "id" here would mean `transfers.id`.
   const isTransfer = sql<number>`EXISTS (SELECT 1 FROM ${transfers} WHERE ${transfers.fromTransactionId} = ${transactions}.id OR ${transfers.toTransactionId} = ${transactions}.id)`
@@ -44,7 +45,13 @@ export function summaryQuery(from: string, to: string, scope: ListScope) {
     .from(transactions)
     .innerJoin(accounts, eq(transactions.accountId, accounts.id))
     .where(
-      and(...listConditions(from, to, scope), eq(transactions.isPending, 0)),
+      and(
+        ...listConditions(from, to, {
+          ...scope,
+          section: "main",
+          combineTransfers: false,
+        }),
+      ),
     )
     .groupBy(
       accounts.currencyCode,
@@ -143,10 +150,9 @@ function readListTotals(
   scope: ListScope,
   groupBy: GroupByOption,
 ): ListTotals {
-  const everything = { ...scope, section: undefined }
   const dated = { ...scope, section: "main" as const }
   return {
-    summaryEntries: toSummaryEntries(summaryQuery(from, to, everything).all()),
+    summaryEntries: toSummaryEntries(summaryQuery(from, to, scope).all()),
     sectionTotals: foldSectionTotals(
       sectionTotalsQuery(from, to, dated, groupBy).all(),
       groupBy,

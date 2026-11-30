@@ -13,7 +13,7 @@ import { TransactionTypeEnum } from "~/types/transactions"
 import { type SummaryEntry, summarize } from "~/utils/transaction-summary"
 
 interface SummarySectionProps {
-  /** Settled amounts of the range; omit while they are still being summed. */
+  /** Amounts of the dated list; omit while they are still being summed. */
   entries?: SummaryEntry[]
   /** A filter or search narrows the rows: say the totals cover only those. */
   filtered?: boolean
