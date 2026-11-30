@@ -21,6 +21,7 @@
     "scripts/check-missing-i18n-keys.mts",
     "scripts/check-number-formatting.mts",
     "scripts/find-unused-styles.mts",
+    "scripts/generate-perf-data.mts",
     "scripts/generate-structure.mts"
   ]
 }

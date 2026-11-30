@@ -90,6 +90,8 @@
 │   ├── schemas/
 │   │   ├── accounts.schema.test.ts
 │   │   └── budgets.schema.test.ts
+│   ├── scripts/
+│   │   └── generate-perf-data.test.ts
 │   ├── services/
 │   │   ├── auto-confirmation-service.test.ts
 │   │   ├── currency-registry.test.ts
@@ -189,6 +191,7 @@
 │   ├── check-number-formatting.mts
 │   ├── find-unused-styles.mts
 │   ├── generate-icon-barrel.mts
+│   ├── generate-perf-data.mts
 │   └── generate-structure.mts
 ├── src/
 │   ├── app/
