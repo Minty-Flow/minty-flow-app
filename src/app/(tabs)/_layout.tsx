@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router"
 import {
   type ComponentProps,
   Fragment,
+  startTransition,
   useCallback,
   useEffect,
   useRef,
@@ -41,6 +42,7 @@ import {
 import { useLanguageStore } from "~/stores/language.store"
 import { NewEnum } from "~/types/new"
 import { TransactionTypeEnum } from "~/types/transactions"
+import { createTabHighlight } from "~/utils/tab-highlight"
 
 import AccountsScreen from "../accounts"
 import SettingsScreen from "../settings"
@@ -196,6 +198,9 @@ function useFabAnimation(isExpanded: boolean) {
 function useTabPager() {
   const ref = useRef<PagerView>(null)
   const [activePage, setActivePage] = useState(0)
+  // The bar highlights a pressed tab at once, before the pager gets there.
+  const [highlightedPage, setHighlightedPage] = useState(0)
+  const [highlight] = useState(createTabHighlight)
   const [mountedTabs, setMountedTabs] = useState<ReadonlySet<number>>(
     () => new Set([0]),
   )
@@ -213,15 +218,18 @@ function useTabPager() {
 
   const setPage = useCallback(
     (page: number) => {
+      highlight.press(page)
+      setHighlightedPage(page)
       if (mountedTabs.has(page)) {
         pendingPage.current = null
         ref.current?.setPage(page)
       } else {
         pendingPage.current = page
-        mountTabs(page)
+        // Built after the highlight renders, so a first visit does not delay it.
+        startTransition(() => mountTabs(page))
       }
     },
-    [mountedTabs, mountTabs],
+    [mountedTabs, mountTabs, highlight],
   )
 
   useEffect(() => {
@@ -234,14 +242,19 @@ function useTabPager() {
   return {
     ref,
     activePage,
+    highlightedPage,
     mountedTabs,
     setPage,
     onPageSelected: (e: PagerViewOnPageSelectedEvent) => {
-      mountTabs(e.nativeEvent.position)
-      setActivePage(e.nativeEvent.position)
+      const page = e.nativeEvent.position
+      mountTabs(page)
+      setActivePage(page)
+      const shown = highlight.report(page)
+      if (shown !== null) setHighlightedPage(shown)
     },
     onPageScrollStateChanged: (e: PageScrollStateChangedNativeEvent) => {
       if (e.nativeEvent.pageScrollState === "dragging") {
+        highlight.drag()
         mountTabs(activePage - 1, activePage + 1)
       }
     },
@@ -254,6 +267,7 @@ const TabLayout = () => {
   const {
     ref,
     activePage,
+    highlightedPage,
     mountedTabs,
     setPage,
     onPageSelected,
@@ -269,7 +283,7 @@ const TabLayout = () => {
   const dismissDevelopmentNotice = useDevelopmentNoticeStore((s) => s.dismiss)
   const isRTL = useLanguageStore((s) => s.isRTL)
   const isActiveTab = (index: number) =>
-    activePage === index ? { opacity: 1 } : { opacity: 0.5 }
+    highlightedPage === index ? { opacity: 1 } : { opacity: 0.5 }
   const toggleFab = () => {
     setFabExpanded((prev) => !prev)
   }
@@ -283,14 +297,15 @@ const TabLayout = () => {
           setFabExpanded(false)
           return true
         }
-        if (activePage !== 0) {
+        // The highlighted tab: a pressed tab counts before the pager gets there.
+        if (highlightedPage !== 0) {
           setPage(0)
           return true
         }
         return false
       })
       return () => sub.remove()
-    }, [fabExpanded, activePage, setPage]),
+    }, [fabExpanded, highlightedPage, setPage]),
   )
   const fabOptionsByType: Record<string, FABOption> = {
     income: {
