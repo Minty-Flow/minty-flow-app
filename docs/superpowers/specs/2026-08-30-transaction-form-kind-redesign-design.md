@@ -248,17 +248,17 @@ file back and the next launch retries cleanly.
 - [ ] every `0000` index still present (`SELECT name FROM sqlite_master WHERE
       type='index'`) — additive migration cannot drop them; confirm anyway
 - [ ] no triggers existed in `0000` to lose (verify) — additive migration is
-  inherently rebuild-free
+      inherently rebuild-free
 - [ ] `#(kind='repetitive')` == pre-migration `#((recurring_id IS NOT NULL OR
       subtype='recurring') AND loan_id IS NULL)`
 - [ ] `#(kind IN ('lent','borrowed'))` == pre-migration `#(loan_id IS NOT NULL)`;
-  each matches its loan's `loan_type`
+      each matches its loan's `loan_type`
 - [ ] `#(kind='upcoming')` == pre-migration `#(is_pending=1 AND type<>'transfer'
       AND recurring_id IS NULL AND subtype IS NOT 'recurring' AND loan_id IS NULL)`
 - [ ] `#(kind='default')` == the remainder; no row left `kind IS NULL`
 - [ ] pending recurring instances are `repetitive`, not `upcoming`
 - [ ] `subtype` column untouched — every pre-migration `subtype` value (incl.
-  `refund`, `loan_*`, `recurring`, `one-time`) is exactly as before
+      `refund`, `loan_*`, `recurring`, `one-time`) is exactly as before
 - [ ] re-running the file against the migrated DB changes nothing
 
 ### Types / rows / mappers / schema / ledger
