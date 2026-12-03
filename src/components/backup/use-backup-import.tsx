@@ -5,6 +5,7 @@ import { ConfirmSheet } from "~/components/confirm-sheet"
 import { ListItem } from "~/components/ui/list-item"
 import { Switch } from "~/components/ui/switch"
 import { Text } from "~/components/ui/text"
+import { hasUserData } from "~/database/backup/backup-import-plan"
 import {
   countBackupRecords,
   deleteStagingDir,
@@ -27,6 +28,8 @@ interface ImportSheetState {
   visible: boolean
   /** Apply the backup's preferences and profile after the data is restored. */
   restoreSettings: boolean
+  /** The app already holds data, so the sheet must warn about erasing it. */
+  overwritesData: boolean
   backup: MintyFlowBackup | null
   recordCount: number
   tableCount: number
@@ -47,6 +50,7 @@ export function useBackupImport(onImported?: () => void) {
   const [importSheet, setImportSheet] = useState<ImportSheetState>({
     visible: false,
     restoreSettings: true,
+    overwritesData: false,
     backup: null,
     recordCount: 0,
     tableCount: 0,
@@ -94,6 +98,7 @@ export function useBackupImport(onImported?: () => void) {
         setImportSheet({
           visible: true,
           restoreSettings: true,
+          overwritesData: hasUserData(),
           backup: result.backup,
           recordCount: total,
           tableCount,
@@ -185,15 +190,27 @@ export function useBackupImport(onImported?: () => void) {
   const sheet = (
     <ConfirmSheet
       visible={importSheet.visible}
-      variant="destructive"
-      icon="alert-triangle"
-      title={t("screens.settings.dataManagement.importConfirm.title")}
-      description={t("screens.settings.dataManagement.importConfirm.warning")}
+      variant={importSheet.overwritesData ? "destructive" : "default"}
+      icon={importSheet.overwritesData ? "alert-triangle" : "restore-outline"}
+      title={t(
+        importSheet.overwritesData
+          ? "screens.settings.dataManagement.importConfirm.title"
+          : "screens.settings.dataManagement.importConfirm.titleEmpty",
+      )}
+      description={t(
+        importSheet.overwritesData
+          ? "screens.settings.dataManagement.importConfirm.warning"
+          : "screens.settings.dataManagement.importConfirm.warningEmpty",
+      )}
       note={t("screens.settings.dataManagement.importConfirm.recordSummary", {
         count: importSheet.recordCount,
         tables: importSheet.tableCount,
       })}
-      confirmLabel={t("screens.settings.dataManagement.importConfirm.confirm")}
+      confirmLabel={t(
+        importSheet.overwritesData
+          ? "screens.settings.dataManagement.importConfirm.confirm"
+          : "screens.settings.dataManagement.importConfirm.confirmEmpty",
+      )}
       cancelLabel={t("screens.settings.dataManagement.importConfirm.cancel")}
       onConfirm={handleConfirmImport}
       onConfirmed={handleImportConfirmed}

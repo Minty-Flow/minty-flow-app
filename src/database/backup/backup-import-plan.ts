@@ -68,6 +68,20 @@ export async function resetDatabaseForBackupImport(): Promise<void> {
 }
 
 /**
+ * True when any table the import resets still holds a row. The confirm sheet
+ * warns about overwriting only when a restore would actually destroy something.
+ */
+export function hasUserData(): boolean {
+  const anyRow = RESET_ORDER.map(
+    (table) => `EXISTS (SELECT 1 FROM ${table})`,
+  ).join(" OR ")
+  const row = drizzleDb.get<{ found: number }>(
+    sql.raw(`SELECT (${anyRow}) AS found`),
+  )
+  return Boolean(row?.found)
+}
+
+/**
  * Insert rows into a table through one prepared statement. Runs on the app's
  * only connection, so it is part of the caller's transaction.
  * Unknown columns (e.g., WDB `id` in join tables) are silently dropped via ALLOWED_COLUMNS.
