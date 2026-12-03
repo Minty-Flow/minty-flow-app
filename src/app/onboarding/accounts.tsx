@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router"
-import { useState, useTransition } from "react"
 import { useTranslation } from "react-i18next"
 import { ScrollView } from "react-native"
 import { StyleSheet } from "react-native-unistyles"
@@ -12,17 +11,14 @@ import { Button } from "~/components/ui/button"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
-import { AccountPresets } from "~/constants/pre-sets-accounts"
+import { AccountPresets, accountPresetKey } from "~/constants/pre-sets-accounts"
 import { useActiveAccountsQuery } from "~/database/drizzle/read-models/account-read-model"
-import { createAccount } from "~/database/services/account-service"
 import { useOnboardingResume } from "~/hooks/use-onboarding-resume"
 import type { TranslationKey } from "~/i18n/config"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
 import { useOnboardingStore } from "~/stores/onboarding.store"
 import { NewEnum } from "~/types/new"
 import { getDeviceCurrency } from "~/utils/device-locale"
-import { logger } from "~/utils/logger"
-import { Toast } from "~/utils/toast"
 
 export default function OnboardingAccountsScreen() {
   useOnboardingResume("/onboarding/accounts")
@@ -31,10 +27,12 @@ export default function OnboardingAccountsScreen() {
   const router = useRouter()
   const preferredCurrency = useMoneyFormattingStore((s) => s.preferredCurrency)
   const setCurrency = useMoneyFormattingStore((s) => s.setCurrency)
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+  // The picks live in the store until the last step commits them, so going
+  // back can uncheck any of them.
+  const selectedKeys = new Set(useOnboardingStore((s) => s.accountKeys))
+  const setAccountKeys = useOnboardingStore((s) => s.setAccountKeys)
   const chosenCurrency = useOnboardingStore((s) => s.chosenCurrency)
   const setChosenCurrency = useOnboardingStore((s) => s.setChosenCurrency)
-  const [saving, startTransition] = useTransition()
   if (status === "loading") return <RouteLoadingState />
 
   // An explicit pick wins, then the primary account's currency on resume, then
@@ -44,62 +42,27 @@ export default function OnboardingAccountsScreen() {
     accounts.find((a) => a.isPrimary)?.currencyCode ??
     getDeviceCurrency() ??
     preferredCurrency
-  const existingKeys = new Set(accounts.map((a) => `${a.icon}:${a.type}`))
+  const existingKeys = new Set(accounts.map(accountPresetKey))
 
   const togglePreset = (key: string) => {
     if (existingKeys.has(key)) return
-    setSelectedKeys((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+    const next = new Set(selectedKeys)
+    if (next.has(key)) {
+      next.delete(key)
+    } else {
+      next.add(key)
+    }
+    setAccountKeys([...next])
   }
 
   // The app needs somewhere to put a transaction, so keep at least one.
   const canContinue = accounts.length > 0 || selectedKeys.size > 0
   const handleNext = () => {
-    // New accounts get this currency, and the preferred one follows it until
-    // onboarding ends. After that it follows the primary account again.
+    // The accounts get this currency when the last step creates them, and the
+    // preferred one follows it until onboarding ends. After that it follows
+    // the primary account again.
     setCurrency(currency)
-    startTransition(async () => {
-      const toCreate = AccountPresets.filter(
-        (p) =>
-          selectedKeys.has(`${p.icon}:${p.type}`) &&
-          !existingKeys.has(`${p.icon}:${p.type}`),
-      )
-      if (toCreate.length > 0) {
-        try {
-          await Promise.all(
-            toCreate.map((preset, index) =>
-              createAccount({
-                name: t(preset.name as TranslationKey),
-                type: preset.type,
-                icon: preset.icon,
-                balance: 0,
-                currencyCode: currency,
-                colorSchemeName: "",
-                // With no primary yet, the first one becomes it, so the
-                // transaction form starts with a default account.
-                isPrimary: index === 0 && !accounts.some((a) => a.isPrimary),
-                excludeFromBalance: false,
-              }),
-            ),
-          )
-        } catch (error) {
-          logger.error("Error creating preset accounts", { error })
-          Toast.error({
-            title: t("common.toast.error"),
-            description: t("onboarding.accounts.createFailed"),
-          })
-          return
-        }
-      }
-      router.push("/onboarding/expense-categories")
-    })
+    router.push("/onboarding/expense-categories")
   }
 
   return (
@@ -195,7 +158,7 @@ export default function OnboardingAccountsScreen() {
         )}
         <Button
           onPress={handleNext}
-          disabled={saving || !canContinue}
+          disabled={!canContinue}
           style={styles.nextButton}
         >
           <Text style={styles.nextButtonText}>

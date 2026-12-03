@@ -1774,7 +1774,6 @@
         "cash": "Cash",
         "savings": "Savings"
       },
-      "createFailed": "Couldn't create your accounts. Try again.",
       "currencyHint": "The accounts you add here will use this currency. An account's currency can't be changed after it's created.",
       "pickOne": "Pick at least one account to continue"
     },
@@ -1789,6 +1788,7 @@
     "profile": {
       "title": "Your profile"
     },
+    "commitFailed": "Couldn't finish setup. Try again.",
     "actions": {
       "next": "Next",
       "getStarted": "Get started",

@@ -9,7 +9,11 @@ vi.mock("~/utils/mmkv-storage", () => ({
 }))
 vi.mock("react-native-mmkv", () => ({ createMMKV: () => ({}) }))
 
+import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
 import { useOnboardingStore } from "~/stores/onboarding.store"
+
+const coreKeys = (type: "expense" | "income") =>
+  getPresetGroups(type).core.map(presetKey)
 
 describe("onboarding chosen currency", () => {
   it("keeps the pick until onboarding completes", () => {
@@ -21,5 +25,31 @@ describe("onboarding chosen currency", () => {
 
     store.setCompleted()
     expect(useOnboardingStore.getState().chosenCurrency).toBeNull()
+  })
+})
+
+describe("onboarding preset picks", () => {
+  it("pre-selects the core categories and no accounts", () => {
+    const { accountKeys, categoryKeys } = useOnboardingStore.getState()
+    expect(accountKeys).toEqual([])
+    expect(categoryKeys).toEqual({
+      expense: coreKeys("expense"),
+      income: coreKeys("income"),
+    })
+  })
+
+  it("clears the picks when onboarding completes", () => {
+    const store = useOnboardingStore.getState()
+    store.setAccountKeys(["credit-card:checking"])
+    store.setCategoryKeys("expense", [])
+
+    store.setCompleted()
+
+    const { accountKeys, categoryKeys } = useOnboardingStore.getState()
+    expect(accountKeys).toEqual([])
+    expect(categoryKeys).toEqual({
+      expense: coreKeys("expense"),
+      income: coreKeys("income"),
+    })
   })
 })

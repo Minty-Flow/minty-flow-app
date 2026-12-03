@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native-unistyles"
 import { CategoryPresetsPicker } from "~/components/categories/category-presets-picker"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
+import { useOnboardingStore } from "~/stores/onboarding.store"
 import type { CategoryType } from "~/types/categories"
 
 interface OnboardingCategoriesStepProps {
@@ -22,11 +23,16 @@ export function OnboardingCategoriesStep({
 }: OnboardingCategoriesStepProps) {
   const { t } = useTranslation()
   const router = useRouter()
+  // The picks live in the store until the last step commits them, so going
+  // back can uncheck any of them.
+  const selectedKeys = useOnboardingStore((s) => s.categoryKeys[type])
+  const setCategoryKeys = useOnboardingStore((s) => s.setCategoryKeys)
 
   return (
     <CategoryPresetsPicker
       type={type}
-      preselectCore
+      selectedKeys={selectedKeys}
+      onSelectedChange={(keys) => setCategoryKeys(type, keys)}
       requireSelection={false}
       buttonLabel={() => t("onboarding.actions.next")}
       onDone={() => router.push(next)}
