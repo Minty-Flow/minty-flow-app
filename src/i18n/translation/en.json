@@ -1045,7 +1045,7 @@
           "title": "Overwrite all data?",
           "titleEmpty": "Restore this backup?",
           "warning": "Everything currently in the app will be erased and replaced with the contents of the file you selected. This cannot be undone. To keep a copy of your current data, cancel and export a backup first.",
-          "warningEmpty": "The app has no data yet, so the backup's accounts, categories and transactions will be restored without replacing anything.",
+          "warningEmpty": "The app has no data yet. The backup's accounts, categories and transactions will be restored.",
           "recordSummary_one": "{{count}} record across {{tables}} tables",
           "recordSummary_other": "{{count}} records across {{tables}} tables",
           "restoreSettings": "Also restore settings and profile",
