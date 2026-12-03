@@ -41,8 +41,10 @@
 │   │   ├── migrations/
 │   │   │   └── rescale-low-price-crypto.test.ts
 │   │   ├── services/
+│   │   │   ├── account-archive.test.ts
 │   │   │   ├── account-balance-adjustment.test.ts
 │   │   │   ├── backup-after-account-delete.test.ts
+│   │   │   ├── backup-has-user-data.test.ts
 │   │   │   ├── balance-service.test.ts
 │   │   │   ├── budget-category-delete.test.ts
 │   │   │   ├── budget-period-bounds.test.ts

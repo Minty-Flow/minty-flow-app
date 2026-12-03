@@ -159,8 +159,9 @@ export async function updateAccount(
 export async function archiveAccount(id: string): Promise<void> {
   const now = new Date().toISOString()
   await runInTransaction("account.archive", (db) => {
+    // An archived account cannot stay the default the transaction form picks.
     db.update(accounts)
-      .set({ isArchived: 1, updatedAt: now })
+      .set({ isArchived: 1, isPrimary: 0, updatedAt: now })
       .where(eq(accounts.id, id))
       .run()
   })
