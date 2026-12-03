@@ -65,6 +65,7 @@
 │   │   │   ├── insert-backup-data.test.ts
 │   │   │   ├── loan-hold-guard.test.ts
 │   │   │   ├── loan-type-switch.test.ts
+│   │   │   ├── onboarding-commit.test.ts
 │   │   │   ├── pending-transfer.test.ts
 │   │   │   ├── recurring-failure-isolation.test.ts
 │   │   │   ├── recurring-sync-concurrency.test.ts
@@ -656,6 +657,7 @@
 │   │   │   ├── ledger-rows.ts
 │   │   │   ├── ledger-service.ts
 │   │   │   ├── loan-service.ts
+│   │   │   ├── onboarding-service.ts
 │   │   │   ├── recurring-instance-service.ts
 │   │   │   ├── recurring-transaction-service.ts
 │   │   │   ├── tag-service.ts

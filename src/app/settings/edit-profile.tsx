@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system"
 import { Image } from "expo-image"
 import * as ImagePicker from "expo-image-picker"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useTransition } from "react"
 import { useTranslation } from "react-i18next"
 import { ScrollView } from "react-native"
 import { StyleSheet } from "react-native-unistyles"
@@ -18,8 +18,10 @@ import { Input } from "~/components/ui/input"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
+import { commitOnboardingSelections } from "~/database/services/onboarding-service"
 import { useNavigationGuard } from "~/hooks/use-navigation-guard"
 import { useOnboardingResume } from "~/hooks/use-onboarding-resume"
+import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
 import { useOnboardingStore } from "~/stores/onboarding.store"
 import { useProfileStore } from "~/stores/profile.store"
 import { logger } from "~/utils/logger"
@@ -38,6 +40,11 @@ export default function EditProfileScreen() {
       : "/onboarding/start",
   )
   const setCompleted = useOnboardingStore((s) => s.setCompleted)
+  const accountKeys = useOnboardingStore((s) => s.accountKeys)
+  const categoryKeys = useOnboardingStore((s) => s.categoryKeys)
+  const chosenCurrency = useOnboardingStore((s) => s.chosenCurrency)
+  const preferredCurrency = useMoneyFormattingStore((s) => s.preferredCurrency)
+  const [saving, startTransition] = useTransition()
   const { name, imageUri, setName, setImageUri } = useProfileStore(
     useShallow((s) => ({
       name: s.name,
@@ -129,19 +136,40 @@ export default function EditProfileScreen() {
     setLocalImageUri(null)
   }
 
-  const handleSave = async () => {
+  const saveProfile = () => {
     // If the user picked a new image, delete the previously persisted file.
     if (localImageUri !== imageUri) deleteProfileImage(imageUri)
     setName(localName)
     setImageUri(localImageUri)
     allowNavigation()
-    if (isFromOnboarding) {
+  }
+
+  const handleSave = () => {
+    if (!isFromOnboarding) {
+      saveProfile()
+      router.back()
+      return
+    }
+    startTransition(async () => {
+      try {
+        // Onboarding defers the preset writes to this last step.
+        await commitOnboardingSelections(
+          { accountKeys, categoryKeys },
+          chosenCurrency ?? preferredCurrency,
+        )
+      } catch (error) {
+        logger.error("Error committing onboarding selections", { error })
+        Toast.error({
+          title: t("common.toast.error"),
+          description: t("onboarding.commitFailed"),
+        })
+        return
+      }
+      saveProfile()
       setCompleted()
       router.dismissAll()
       router.replace("/(tabs)")
-    } else {
-      router.back()
-    }
+    })
   }
 
   return (
@@ -196,7 +224,11 @@ export default function EditProfileScreen() {
       {/* Save Button */}
       <KeyboardStickyFooter>
         <FooterBar>
-          <Button onPress={handleSave} style={footerBarStyles.button}>
+          <Button
+            onPress={handleSave}
+            disabled={saving}
+            style={footerBarStyles.button}
+          >
             <Text>
               {isFromOnboarding
                 ? t("onboarding.actions.done")

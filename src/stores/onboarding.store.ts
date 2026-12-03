@@ -2,10 +2,21 @@ import { createMMKV } from "react-native-mmkv"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
 import { useWhatsNewStore } from "~/stores/whats-new.store"
+import { type CategoryType, CategoryTypeEnum } from "~/types/categories"
 import { mmkvJSONStorage } from "~/utils/mmkv-storage"
 
 const onboardingStorage = createMMKV({ id: "onboarding-storage" })
+
+/** Preset keys pre-selected in onboarding, before the user picks. */
+const coreCategoryKeys = (type: CategoryType) =>
+  getPresetGroups(type).core.map(presetKey)
+
+const defaultCategoryKeys = (): Record<CategoryType, string[]> => ({
+  [CategoryTypeEnum.EXPENSE]: coreCategoryKeys(CategoryTypeEnum.EXPENSE),
+  [CategoryTypeEnum.INCOME]: coreCategoryKeys(CategoryTypeEnum.INCOME),
+})
 
 interface OnboardingStore {
   /**
@@ -20,6 +31,15 @@ interface OnboardingStore {
    */
   chosenCurrency: string | null
   setChosenCurrency: (currencyCode: string) => void
+  /**
+   * Preset keys (`icon:type`) picked on the account and category steps. They
+   * are only rows after the last step commits them, so going back can uncheck
+   * anything. Persisted so quitting mid-flow keeps the picks.
+   */
+  accountKeys: string[]
+  categoryKeys: Record<CategoryType, string[]>
+  setAccountKeys: (keys: string[]) => void
+  setCategoryKeys: (type: CategoryType, keys: string[]) => void
   /** Onboarding is over: the user finished, imported a backup or skipped. */
   isCompleted: boolean
   /**
@@ -44,6 +64,13 @@ export const useOnboardingStore = create<OnboardingStore>()(
       setLanguageChosen: () => set({ isLanguageChosen: true }),
       chosenCurrency: null,
       setChosenCurrency: (chosenCurrency) => set({ chosenCurrency }),
+      accountKeys: [],
+      categoryKeys: defaultCategoryKeys(),
+      setAccountKeys: (accountKeys) => set({ accountKeys }),
+      setCategoryKeys: (type, keys) =>
+        set((state) => ({
+          categoryKeys: { ...state.categoryKeys, [type]: keys },
+        })),
       isCompleted: false,
       isInProgress: false,
       resumePath: null,
@@ -58,6 +85,8 @@ export const useOnboardingStore = create<OnboardingStore>()(
           isInProgress: false,
           resumePath: null,
           chosenCurrency: null,
+          accountKeys: [],
+          categoryKeys: defaultCategoryKeys(),
         })
       },
     }),
