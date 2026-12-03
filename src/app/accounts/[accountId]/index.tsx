@@ -198,28 +198,28 @@ export default function AccountDetailsScreen() {
             <View style={styles.metaRow}>
               <Text style={styles.metaText}>{typeLabel}</Text>
               {account.isPrimary && (
-                <>
-                  <Text style={styles.metaSeparator}>/</Text>
+                <View style={[styles.badge, styles.primaryBadge]}>
                   <IconSvg
                     name="star-outline"
-                    size={14}
+                    size={12}
                     color={theme.colors.semantic.warning}
                   />
-                  <Text style={styles.primaryText}>
+                  <Text style={styles.primaryBadgeText}>
                     {t("screens.accounts.card.primary")}
                   </Text>
-                </>
+                </View>
               )}
               {isArchived && (
-                <>
-                  <Text style={styles.metaSeparator}>/</Text>
-                  <View style={styles.archivedContainer}>
-                    <IconSvg name="archive-outline" size={14} />
-                    <Text style={styles.archivedText}>
-                      {t("screens.accounts.card.archived")}
-                    </Text>
-                  </View>
-                </>
+                <View style={[styles.badge, styles.archivedBadge]}>
+                  <IconSvg
+                    name="archive-outline"
+                    size={12}
+                    color={theme.colors.semantic.semi}
+                  />
+                  <Text style={styles.archivedBadgeText}>
+                    {t("screens.accounts.card.archived")}
+                  </Text>
+                </View>
               )}
             </View>
           </View>
@@ -376,34 +376,40 @@ const styles = StyleSheet.create((theme) => ({
   },
   metaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     backgroundColor: theme.colors.secondary,
     alignItems: "center",
     gap: 6,
+    rowGap: 4,
   },
   metaText: {
     fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: "500",
     color: theme.colors.semantic.semi,
   },
-  metaSeparator: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    color: theme.colors.semantic.semi,
-    marginHorizontal: 2,
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: theme.radius / 2,
   },
-  primaryText: {
-    fontSize: theme.typography.bodyMedium.fontSize,
+  primaryBadge: {
+    backgroundColor: `${theme.colors.semantic.warning}1F`,
+  },
+  primaryBadgeText: {
+    ...theme.typography.labelXSmall,
     fontWeight: "600",
     color: theme.colors.semantic.warning,
   },
-  archivedContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  archivedBadge: {
+    backgroundColor: `${theme.colors.semantic.semi}1F`,
   },
-  archivedText: {
+  archivedBadgeText: {
     ...theme.typography.labelXSmall,
     fontWeight: "600",
-    color: theme.colors.primary,
+    color: theme.colors.semantic.semi,
   },
   balanceSection: {
     gap: 4,
