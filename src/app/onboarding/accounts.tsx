@@ -51,16 +51,10 @@ export default function OnboardingAccountsScreen() {
   const selectedPresetKeys = new Set(
     picks.flatMap((pick) => (pick.kind === "preset" ? [pick.key] : [])),
   )
-  // A draft with the same icon and type owns its preset row, so the row is
-  // disabled and cannot add a second, near-identical account.
-  const draftPresetKeys = new Set(
-    drafts.map((draft) =>
-      accountPresetKey({
-        icon: draft.data.icon ?? null,
-        type: draft.data.type,
-      }),
-    ),
-  )
+  // A draft with a preset's icon owns its preset row, so the row is disabled
+  // and cannot add a second, near-identical account. The type is ignored: the
+  // form defaults to checking, so matching on it would never claim a preset.
+  const draftIcons = new Set(drafts.map((draft) => draft.data.icon ?? null))
 
   // The app needs somewhere to put a transaction, so keep at least one.
   const canContinue = accounts.length > 0 || picks.length > 0
@@ -136,7 +130,7 @@ export default function OnboardingAccountsScreen() {
           {AccountPresets.map((preset) => {
             const key = `${preset.icon}:${preset.type}`
             const isExisting = existingKeys.has(key)
-            const isTakenByDraft = draftPresetKeys.has(key)
+            const isTakenByDraft = draftIcons.has(preset.icon)
             const isSelected = selectedPresetKeys.has(key) || isExisting
             return (
               <Pressable
