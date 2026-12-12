@@ -2,12 +2,22 @@ import { createMMKV } from "react-native-mmkv"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import { accountPresetKey } from "~/constants/pre-sets-accounts"
 import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
+import type { AddAccountsFormSchema } from "~/schemas/accounts.schema"
 import { useWhatsNewStore } from "~/stores/whats-new.store"
 import { type CategoryType, CategoryTypeEnum } from "~/types/categories"
 import { mmkvJSONStorage } from "~/utils/mmkv-storage"
 
 const onboardingStorage = createMMKV({ id: "onboarding-storage" })
+
+/**
+ * One account the user picked, in the order they picked it. The order decides
+ * which account becomes primary when onboarding creates them.
+ */
+export type AccountPick =
+  | { kind: "preset"; key: string }
+  | { kind: "draft"; id: string; data: AddAccountsFormSchema }
 
 /** Preset keys pre-selected in onboarding, before the user picks. */
 const coreCategoryKeys = (type: CategoryType) =>
@@ -32,13 +42,16 @@ interface OnboardingStore {
   chosenCurrency: string | null
   setChosenCurrency: (currencyCode: string) => void
   /**
-   * Preset keys (`icon:type`) picked on the account and category steps. They
-   * are only rows after the last step commits them, so going back can uncheck
-   * anything. Persisted so quitting mid-flow keeps the picks.
+   * The account and category picks. They are only rows after the last step
+   * commits them, so going back can uncheck anything. Persisted so quitting
+   * mid-flow keeps the picks.
    */
-  accountKeys: string[]
+  accountPicks: AccountPick[]
   categoryKeys: Record<CategoryType, string[]>
-  setAccountKeys: (keys: string[]) => void
+  toggleAccountPreset: (key: string) => void
+  /** Add a custom account, replacing the preset with the same icon and type. */
+  addAccountDraft: (id: string, data: AddAccountsFormSchema) => void
+  removeAccountDraft: (id: string) => void
   setCategoryKeys: (type: CategoryType, keys: string[]) => void
   /** Onboarding is over: the user finished, imported a backup or skipped. */
   isCompleted: boolean
@@ -64,9 +77,43 @@ export const useOnboardingStore = create<OnboardingStore>()(
       setLanguageChosen: () => set({ isLanguageChosen: true }),
       chosenCurrency: null,
       setChosenCurrency: (chosenCurrency) => set({ chosenCurrency }),
-      accountKeys: [],
+      accountPicks: [],
       categoryKeys: defaultCategoryKeys(),
-      setAccountKeys: (accountKeys) => set({ accountKeys }),
+      toggleAccountPreset: (key) =>
+        set((state) => ({
+          accountPicks: state.accountPicks.some(
+            (pick) => pick.kind === "preset" && pick.key === key,
+          )
+            ? state.accountPicks.filter(
+                (pick) => !(pick.kind === "preset" && pick.key === key),
+              )
+            : [...state.accountPicks, { kind: "preset", key }],
+        })),
+      addAccountDraft: (id, data) =>
+        set((state) => {
+          // A custom account with the same icon and type replaces the matching
+          // preset in place, so the pick keeps its position in the order.
+          const key = accountPresetKey({
+            icon: data.icon ?? null,
+            type: data.type,
+          })
+          const index = state.accountPicks.findIndex(
+            (pick) => pick.kind === "preset" && pick.key === key,
+          )
+          const draft: AccountPick = { kind: "draft", id, data }
+          if (index === -1) {
+            return { accountPicks: [...state.accountPicks, draft] }
+          }
+          const accountPicks = [...state.accountPicks]
+          accountPicks[index] = draft
+          return { accountPicks }
+        }),
+      removeAccountDraft: (id) =>
+        set((state) => ({
+          accountPicks: state.accountPicks.filter(
+            (pick) => !(pick.kind === "draft" && pick.id === id),
+          ),
+        })),
       setCategoryKeys: (type, keys) =>
         set((state) => ({
           categoryKeys: { ...state.categoryKeys, [type]: keys },
@@ -85,7 +132,7 @@ export const useOnboardingStore = create<OnboardingStore>()(
           isInProgress: false,
           resumePath: null,
           chosenCurrency: null,
-          accountKeys: [],
+          accountPicks: [],
           categoryKeys: defaultCategoryKeys(),
         })
       },
@@ -93,6 +140,22 @@ export const useOnboardingStore = create<OnboardingStore>()(
     {
       name: "onboarding-store",
       storage: mmkvJSONStorage(onboardingStorage),
+      version: 1,
+      // v1: ordered `accountPicks` replaces `accountKeys`, so custom accounts
+      // can be deferred like presets. Old picks become preset picks in place.
+      migrate: (persisted, version) => {
+        const { accountKeys = [], ...rest } =
+          persisted as Partial<OnboardingStore> & { accountKeys?: string[] }
+        if (version < 1) {
+          return {
+            ...rest,
+            accountPicks: accountKeys.map(
+              (key): AccountPick => ({ kind: "preset", key }),
+            ),
+          }
+        }
+        return rest as OnboardingStore
+      },
     },
   ),
 )

@@ -12,8 +12,12 @@ import { AccountPresets, accountPresetKey } from "~/constants/pre-sets-accounts"
 import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
 import { drizzleDb } from "~/database/drizzle/db"
 import { accounts, categories } from "~/database/drizzle/schema"
+import { createAccount } from "~/database/services/account-service"
 import { commitOnboardingSelections } from "~/database/services/onboarding-service"
 import i18n from "~/i18n/config"
+import type { AddAccountsFormSchema } from "~/schemas/accounts.schema"
+import type { AccountPick } from "~/stores/onboarding.store"
+import { AccountTypeEnum } from "~/types/accounts"
 import type { CategoryType } from "~/types/categories"
 
 const now = "2026-01-01T00:00:00.000Z"
@@ -21,9 +25,31 @@ const now = "2026-01-01T00:00:00.000Z"
 const coreKeys = (type: CategoryType) =>
   getPresetGroups(type).core.map(presetKey)
 
-const accountKeys = AccountPresets.map(accountPresetKey)
+const emptyCategories = { expense: [], income: [] }
+const presetPicks: AccountPick[] = AccountPresets.map((preset) => ({
+  kind: "preset",
+  key: accountPresetKey(preset),
+}))
+
+const draftData = (
+  overrides: Partial<AddAccountsFormSchema> = {},
+): AddAccountsFormSchema => ({
+  name: "Mine",
+  type: AccountTypeEnum.CHECKING,
+  balance: 0,
+  currencyCode: "EUR",
+  icon: "custom",
+  colorSchemeName: null,
+  isPrimary: false,
+  excludeFromBalance: false,
+  ...overrides,
+})
+
+const draftPicks = (ids: string[]): AccountPick[] =>
+  ids.map((id) => ({ kind: "draft", id, data: draftData({ name: id }) }))
+
 const fullSelection = {
-  accountKeys,
+  accountPicks: presetPicks,
   categoryKeys: {
     expense: coreKeys("expense"),
     income: coreKeys("income"),
@@ -41,7 +67,7 @@ beforeEach(() => {
 describe("commitOnboardingSelections", () => {
   it("creates nothing when nothing was picked", async () => {
     await commitOnboardingSelections(
-      { accountKeys: [], categoryKeys: { expense: [], income: [] } },
+      { accountPicks: [], categoryKeys: emptyCategories },
       "USD",
     )
     expect(savedAccounts()).toHaveLength(0)
@@ -121,5 +147,103 @@ describe("commitOnboardingSelections", () => {
       coreKeys("expense").length + coreKeys("income").length,
     )
     expect(savedCategories().filter((c) => c.icon === "basket")).toHaveLength(1)
+  })
+
+  it("makes a draft primary when it is the first pick", async () => {
+    const mainKey = accountPresetKey(AccountPresets[0])
+    await commitOnboardingSelections(
+      {
+        accountPicks: [
+          { kind: "draft", id: "draft-1", data: draftData() },
+          { kind: "preset", key: mainKey },
+        ],
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    const rows = savedAccounts()
+    expect(rows.find((a) => a.id === "draft-1")?.isPrimary).toBe(1)
+    expect(rows.filter((a) => a.isPrimary === 1)).toHaveLength(1)
+  })
+
+  it("makes a preset primary when it comes before the drafts", async () => {
+    const mainKey = accountPresetKey(AccountPresets[0])
+    await commitOnboardingSelections(
+      {
+        accountPicks: [
+          { kind: "preset", key: mainKey },
+          { kind: "draft", id: "draft-1", data: draftData() },
+        ],
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    const rows = savedAccounts()
+    const main = rows.find((a) => accountPresetKey(a) === mainKey)
+    expect(main?.isPrimary).toBe(1)
+    expect(rows.find((a) => a.id === "draft-1")?.isPrimary).toBe(0)
+  })
+
+  it("keeps a draft's own currency, not the step currency", async () => {
+    await commitOnboardingSelections(
+      {
+        accountPicks: [
+          {
+            kind: "draft",
+            id: "draft-1",
+            data: draftData({ currencyCode: "EUR" }),
+          },
+        ],
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    expect(savedAccounts()[0].currencyCode).toBe("EUR")
+  })
+
+  it("skips drafts a retry already created and keeps their primary", async () => {
+    drizzleDb
+      .insert(accounts)
+      .values({
+        id: "draft-1",
+        name: "draft-1",
+        type: AccountTypeEnum.CHECKING,
+        currencyCode: "EUR",
+        icon: "custom",
+        isPrimary: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run()
+
+    await commitOnboardingSelections(
+      {
+        accountPicks: draftPicks(["draft-1", "draft-2"]),
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    const rows = savedAccounts()
+    expect(rows).toHaveLength(2)
+    expect(rows.find((a) => a.id === "draft-1")?.isPrimary).toBe(1)
+    expect(rows.find((a) => a.id === "draft-2")?.isPrimary).toBe(0)
+  })
+})
+
+describe("createAccount id", () => {
+  it("honours a passed id and rejects a duplicate cleanly", async () => {
+    const data = draftData({
+      icon: "wallet-outline",
+      type: AccountTypeEnum.OTHER,
+    })
+
+    await createAccount(data, { id: "fixed-id" })
+    expect(savedAccounts().map((a) => a.id)).toEqual(["fixed-id"])
+
+    await expect(createAccount(data, { id: "fixed-id" })).rejects.toThrow()
   })
 })

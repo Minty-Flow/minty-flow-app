@@ -16,7 +16,7 @@ import { useActiveAccountsQuery } from "~/database/drizzle/read-models/account-r
 import { useOnboardingResume } from "~/hooks/use-onboarding-resume"
 import type { TranslationKey } from "~/i18n/config"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
-import { useOnboardingStore } from "~/stores/onboarding.store"
+import { type AccountPick, useOnboardingStore } from "~/stores/onboarding.store"
 import { NewEnum } from "~/types/new"
 import { getDeviceCurrency } from "~/utils/device-locale"
 
@@ -29,8 +29,9 @@ export default function OnboardingAccountsScreen() {
   const setCurrency = useMoneyFormattingStore((s) => s.setCurrency)
   // The picks live in the store until the last step commits them, so going
   // back can uncheck any of them.
-  const selectedKeys = new Set(useOnboardingStore((s) => s.accountKeys))
-  const setAccountKeys = useOnboardingStore((s) => s.setAccountKeys)
+  const picks = useOnboardingStore((s) => s.accountPicks)
+  const toggleAccountPreset = useOnboardingStore((s) => s.toggleAccountPreset)
+  const removeAccountDraft = useOnboardingStore((s) => s.removeAccountDraft)
   const chosenCurrency = useOnboardingStore((s) => s.chosenCurrency)
   const setChosenCurrency = useOnboardingStore((s) => s.setChosenCurrency)
   if (status === "loading") return <RouteLoadingState />
@@ -43,20 +44,26 @@ export default function OnboardingAccountsScreen() {
     getDeviceCurrency() ??
     preferredCurrency
   const existingKeys = new Set(accounts.map(accountPresetKey))
-
-  const togglePreset = (key: string) => {
-    if (existingKeys.has(key)) return
-    const next = new Set(selectedKeys)
-    if (next.has(key)) {
-      next.delete(key)
-    } else {
-      next.add(key)
-    }
-    setAccountKeys([...next])
-  }
+  const drafts = picks.filter(
+    (pick): pick is Extract<AccountPick, { kind: "draft" }> =>
+      pick.kind === "draft",
+  )
+  const selectedPresetKeys = new Set(
+    picks.flatMap((pick) => (pick.kind === "preset" ? [pick.key] : [])),
+  )
+  // A draft with the same icon and type owns its preset row, so the row is
+  // disabled and cannot add a second, near-identical account.
+  const draftPresetKeys = new Set(
+    drafts.map((draft) =>
+      accountPresetKey({
+        icon: draft.data.icon ?? null,
+        type: draft.data.type,
+      }),
+    ),
+  )
 
   // The app needs somewhere to put a transaction, so keep at least one.
-  const canContinue = accounts.length > 0 || selectedKeys.size > 0
+  const canContinue = accounts.length > 0 || picks.length > 0
   const handleNext = () => {
     // The accounts get this currency when the last step creates them, and the
     // preferred one follows it until onboarding ends. After that it follows
@@ -88,7 +95,40 @@ export default function OnboardingAccountsScreen() {
           {t("onboarding.accounts.currencyHint")}
         </Text>
 
-        <Text style={styles.sectionLabel}>
+        {drafts.length > 0 && (
+          <>
+            <Text style={styles.sectionLabel}>
+              {t("onboarding.accounts.yours")}
+            </Text>
+            <View style={styles.cardList}>
+              {drafts.map((draft) => (
+                <View key={draft.id} style={[styles.card, styles.cardSelected]}>
+                  <DynamicIcon
+                    icon={draft.data.icon ?? "wallet-outline"}
+                    size={32}
+                  />
+                  <View style={styles.cardText}>
+                    <Text style={[styles.cardName, styles.cardNameSelected]}>
+                      {draft.data.name}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => removeAccountDraft(draft.id)}
+                    hitSlop={10}
+                  >
+                    <IconSvg
+                      name="trash-outline"
+                      size={20}
+                      color={styles.removeColor.color}
+                    />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        <Text style={[styles.sectionLabel, styles.suggestedLabel]}>
           {t("onboarding.accounts.suggested")}
         </Text>
 
@@ -96,17 +136,18 @@ export default function OnboardingAccountsScreen() {
           {AccountPresets.map((preset) => {
             const key = `${preset.icon}:${preset.type}`
             const isExisting = existingKeys.has(key)
-            const isSelected = selectedKeys.has(key) || isExisting
+            const isTakenByDraft = draftPresetKeys.has(key)
+            const isSelected = selectedPresetKeys.has(key) || isExisting
             return (
               <Pressable
                 key={key}
                 style={[
                   styles.card,
                   isSelected && styles.cardSelected,
-                  isExisting && styles.cardAdded,
+                  (isExisting || isTakenByDraft) && styles.cardAdded,
                 ]}
-                onPress={() => togglePreset(key)}
-                disabled={isExisting}
+                onPress={() => toggleAccountPreset(key)}
+                disabled={isExisting || isTakenByDraft}
               >
                 <DynamicIcon icon={preset.icon} size={32} />
                 <View style={styles.cardText}>
@@ -138,7 +179,8 @@ export default function OnboardingAccountsScreen() {
           onPress={() => {
             // The form starts in the preferred currency; make it the one shown.
             setCurrency(currency)
-            router.push(`/accounts/${NewEnum.NEW}/modify`)
+            // Draft mode saves to the onboarding picks instead of the database.
+            router.push(`/accounts/${NewEnum.NEW}/modify?draft=true`)
           }}
         >
           <View style={styles.addNewIconWrap}>
@@ -200,6 +242,12 @@ const styles = StyleSheet.create((theme) => ({
     textTransform: "uppercase",
     color: theme.colors.onSecondary,
     marginBottom: 12,
+  },
+  suggestedLabel: {
+    marginTop: 24,
+  },
+  removeColor: {
+    color: theme.colors.onSecondary,
   },
   cardList: {
     gap: 10,

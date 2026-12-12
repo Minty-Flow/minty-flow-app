@@ -40,7 +40,7 @@ export default function EditProfileScreen() {
       : "/onboarding/start",
   )
   const setCompleted = useOnboardingStore((s) => s.setCompleted)
-  const accountKeys = useOnboardingStore((s) => s.accountKeys)
+  const accountPicks = useOnboardingStore((s) => s.accountPicks)
   const categoryKeys = useOnboardingStore((s) => s.categoryKeys)
   const chosenCurrency = useOnboardingStore((s) => s.chosenCurrency)
   const preferredCurrency = useMoneyFormattingStore((s) => s.preferredCurrency)
@@ -154,7 +154,7 @@ export default function EditProfileScreen() {
       try {
         // Onboarding defers the preset writes to this last step.
         await commitOnboardingSelections(
-          { accountKeys, categoryKeys },
+          { accountPicks, categoryKeys },
           chosenCurrency ?? preferredCurrency,
         )
       } catch (error) {

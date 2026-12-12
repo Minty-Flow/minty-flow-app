@@ -1768,6 +1768,7 @@
       "title": "Pick your accounts",
       "hint": "Choose from the suggestions below, or create your own. You can adjust this anytime.",
       "addNew": "Create a custom account",
+      "yours": "Your accounts",
       "suggested": "Suggested",
       "presets": {
         "main": "Main",

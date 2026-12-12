@@ -32,9 +32,13 @@ import type { AccountModifyContentProps } from "./types"
 
 type UseAccountFormProps = Pick<
   AccountModifyContentProps,
-  "accountId" | "account"
+  "accountId" | "account" | "onSave"
 >
-export function useAccountForm({ accountId, account }: UseAccountFormProps) {
+export function useAccountForm({
+  accountId,
+  account,
+  onSave,
+}: UseAccountFormProps) {
   const { t } = useTranslation()
   const router = useRouter()
   const isAddMode = accountId === NewEnum.NEW || !accountId
@@ -79,6 +83,12 @@ export function useAccountForm({ accountId, account }: UseAccountFormProps) {
   const onSubmit = async (data: AddAccountsFormSchema) => {
     try {
       if (isAddMode) {
+        if (onSave) {
+          onSave(data)
+          allowNavigation()
+          handleGoBack()
+          return
+        }
         await createAccount({
           name: data.name,
           type: data.type,

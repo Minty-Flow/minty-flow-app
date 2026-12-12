@@ -31,6 +31,7 @@ export function AccountModifyContent({
   accountId,
   account,
   transactionCount = 0,
+  onSave,
 }: AccountModifyContentProps) {
   const { t } = useTranslation()
   const [footerHeight, setFooterHeight] = useState(0)
@@ -68,7 +69,7 @@ export function AccountModifyContent({
     closeUnsavedSheet,
     openArchiveSheet,
     closeArchiveSheet,
-  } = useAccountForm({ accountId, account })
+  } = useAccountForm({ accountId, account, onSave })
 
   if (!isAddMode && !account) {
     return <RouteLoadingState />
