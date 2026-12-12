@@ -2,7 +2,10 @@ import { createMMKV } from "react-native-mmkv"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { AccountPresets, accountPresetKey } from "~/constants/pre-sets-accounts"
+import {
+  accountPresetsByKey,
+  isSameAccountAsPreset,
+} from "~/constants/pre-sets-accounts"
 import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
 import type { AddAccountsFormSchema } from "~/schemas/accounts.schema"
 import { useWhatsNewStore } from "~/stores/whats-new.store"
@@ -49,7 +52,7 @@ interface OnboardingStore {
   accountPicks: AccountPick[]
   categoryKeys: Record<CategoryType, string[]>
   toggleAccountPreset: (key: string) => void
-  /** Add a custom account, replacing the preset with the same icon. */
+  /** Add a custom account, replacing the preset it duplicates. */
   addAccountDraft: (id: string, data: AddAccountsFormSchema) => void
   removeAccountDraft: (id: string) => void
   setCategoryKeys: (type: CategoryType, keys: string[]) => void
@@ -91,18 +94,20 @@ export const useOnboardingStore = create<OnboardingStore>()(
         })),
       addAccountDraft: (id, data) =>
         set((state) => {
-          // A custom account claims the preset with its icon whatever its type:
-          // the form defaults to checking, so matching on both would never
-          // claim one. Replacing in place keeps the pick's position in the order.
-          const claimedKeys = new Set(
-            AccountPresets.filter((preset) => preset.icon === data.icon).map(
-              accountPresetKey,
-            ),
-          )
-          const index = state.accountPicks.findIndex(
-            (pick) => pick.kind === "preset" && claimedKeys.has(pick.key),
-          )
           const draft: AccountPick = { kind: "draft", id, data }
+          // Editing a draft replaces it where it is, so its slot and the order
+          // stay put.
+          const draftIndex = state.accountPicks.findIndex(
+            (pick) => pick.kind === "draft" && pick.id === id,
+          )
+          // A new draft identical to a picked preset replaces that preset, so
+          // the same account is never picked twice.
+          const presetIndex = state.accountPicks.findIndex((pick) => {
+            if (pick.kind !== "preset") return false
+            const preset = accountPresetsByKey.get(pick.key)
+            return preset !== undefined && isSameAccountAsPreset(preset, data)
+          })
+          const index = draftIndex === -1 ? presetIndex : draftIndex
           if (index === -1) {
             return { accountPicks: [...state.accountPicks, draft] }
           }

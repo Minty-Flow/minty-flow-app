@@ -10,6 +10,7 @@ vi.mock("~/utils/mmkv-storage", () => ({
 vi.mock("react-native-mmkv", () => ({ createMMKV: () => ({}) }))
 
 import { getPresetGroups, presetKey } from "~/constants/pre-sets-categories"
+import i18n from "~/i18n/config"
 import type { AddAccountsFormSchema } from "~/schemas/accounts.schema"
 import { type AccountPick, useOnboardingStore } from "~/stores/onboarding.store"
 import { AccountTypeEnum } from "~/types/accounts"
@@ -88,66 +89,84 @@ describe("onboarding account picks", () => {
 
   it("keeps the order the user picked", () => {
     const store = useOnboardingStore.getState()
-    store.toggleAccountPreset("wallet-outline:other")
+    store.toggleAccountPreset("cash-banknote-outline:checking")
     store.toggleAccountPreset("credit-card:checking")
 
     expect(useOnboardingStore.getState().accountPicks).toEqual([
-      { kind: "preset", key: "wallet-outline:other" },
+      { kind: "preset", key: "cash-banknote-outline:checking" },
       { kind: "preset", key: "credit-card:checking" },
     ])
   })
 
   it("toggles a preset off without touching the others", () => {
     const store = useOnboardingStore.getState()
-    store.toggleAccountPreset("wallet-outline:other")
+    store.toggleAccountPreset("cash-banknote-outline:checking")
     store.toggleAccountPreset("credit-card:checking")
-    store.toggleAccountPreset("wallet-outline:other")
+    store.toggleAccountPreset("cash-banknote-outline:checking")
 
     expect(useOnboardingStore.getState().accountPicks).toEqual([
       { kind: "preset", key: "credit-card:checking" },
     ])
   })
 
-  it("replaces a matching preset in place, keeping its slot", () => {
+  it("replaces the preset it duplicates in place, keeping its slot", () => {
     const store = useOnboardingStore.getState()
     store.toggleAccountPreset("credit-card:checking")
     store.toggleAccountPreset("pig:savings")
 
-    store.addAccountDraft("draft-1", draftData({ name: "Custom" }))
+    // Same icon, type and name as Main, so it is the same account.
+    const mainName = i18n.t("onboarding.accounts.presets.main")
+    store.addAccountDraft("draft-1", draftData({ name: mainName }))
 
     expect(useOnboardingStore.getState().accountPicks).toEqual([
-      { kind: "draft", id: "draft-1", data: draftData({ name: "Custom" }) },
+      { kind: "draft", id: "draft-1", data: draftData({ name: mainName }) },
       { kind: "preset", key: "pig:savings" },
     ])
   })
 
-  it("claims a picked preset by icon, whatever the draft's type", () => {
+  it("keeps a preset the draft only resembles", () => {
     const store = useOnboardingStore.getState()
-    store.toggleAccountPreset("wallet-outline:other")
-    store.toggleAccountPreset("pig:savings")
+    store.toggleAccountPreset("cash-banknote-outline:checking")
+    const cashName = i18n.t("onboarding.accounts.presets.cash")
 
-    // The form defaults to checking: matching on type as well would append a
-    // second wallet account and leave the preset one behind.
+    // Same icon, other name or type: a different account, not Cash.
     store.addAccountDraft(
       "draft-1",
       draftData({
-        name: "Cash",
-        icon: "wallet-outline",
+        name: "Business cash",
+        icon: "cash-banknote-outline",
         type: AccountTypeEnum.CHECKING,
+      }),
+    )
+    store.addAccountDraft(
+      "draft-2",
+      draftData({
+        name: cashName,
+        icon: "cash-banknote-outline",
+        type: AccountTypeEnum.SAVINGS,
       }),
     )
 
     expect(useOnboardingStore.getState().accountPicks).toEqual([
+      { kind: "preset", key: "cash-banknote-outline:checking" },
       {
         kind: "draft",
         id: "draft-1",
         data: draftData({
-          name: "Cash",
-          icon: "wallet-outline",
+          name: "Business cash",
+          icon: "cash-banknote-outline",
           type: AccountTypeEnum.CHECKING,
         }),
       },
-      { kind: "preset", key: "pig:savings" },
+      {
+        kind: "draft",
+        id: "draft-2",
+        data: draftData({
+          name: cashName,
+          icon: "cash-banknote-outline",
+          type: AccountTypeEnum.SAVINGS,
+        }),
+      },
     ])
   })
 
@@ -169,10 +188,25 @@ describe("onboarding account picks", () => {
     ])
   })
 
+  it("updates a draft in place when it is edited", () => {
+    const store = useOnboardingStore.getState()
+    store.toggleAccountPreset("pig:savings")
+    store.addAccountDraft("draft-1", draftData({ name: "Mine" }))
+    store.addAccountDraft("draft-1", draftData({ name: "Renamed" }))
+
+    expect(useOnboardingStore.getState().accountPicks).toEqual([
+      { kind: "preset", key: "pig:savings" },
+      { kind: "draft", id: "draft-1", data: draftData({ name: "Renamed" }) },
+    ])
+  })
+
   it("removes a draft without restoring the preset it replaced", () => {
     const store = useOnboardingStore.getState()
     store.toggleAccountPreset("credit-card:checking")
-    store.addAccountDraft("draft-1", draftData())
+    store.addAccountDraft(
+      "draft-1",
+      draftData({ name: i18n.t("onboarding.accounts.presets.main") }),
+    )
     store.removeAccountDraft("draft-1")
 
     const picks: AccountPick[] = useOnboardingStore.getState().accountPicks

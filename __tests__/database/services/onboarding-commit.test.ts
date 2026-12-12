@@ -186,21 +186,19 @@ describe("commitOnboardingSelections", () => {
     expect(rows.find((a) => a.id === "draft-1")?.isPrimary).toBe(0)
   })
 
-  it("skips a preset whose icon a draft claims", async () => {
-    const cashKey = accountPresetKey({
-      icon: "wallet-outline",
-      type: AccountTypeEnum.OTHER,
-    })
+  it("skips a preset a draft duplicates", async () => {
+    const cash = AccountPresets[1]
     await commitOnboardingSelections(
       {
         accountPicks: [
-          { kind: "preset", key: cashKey },
+          { kind: "preset", key: accountPresetKey(cash) },
           {
             kind: "draft",
             id: "draft-1",
             data: draftData({
-              icon: "wallet-outline",
-              type: AccountTypeEnum.CHECKING,
+              name: i18n.t(cash.name),
+              icon: cash.icon,
+              type: cash.type,
             }),
           },
         ],
@@ -210,6 +208,30 @@ describe("commitOnboardingSelections", () => {
     )
 
     expect(savedAccounts().map((a) => a.id)).toEqual(["draft-1"])
+  })
+
+  it("keeps a preset a draft only resembles", async () => {
+    const cash = AccountPresets[1]
+    await commitOnboardingSelections(
+      {
+        accountPicks: [
+          { kind: "preset", key: accountPresetKey(cash) },
+          {
+            kind: "draft",
+            id: "draft-1",
+            data: draftData({
+              name: i18n.t(cash.name),
+              icon: cash.icon,
+              type: AccountTypeEnum.SAVINGS,
+            }),
+          },
+        ],
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    expect(savedAccounts().map((a) => a.id)).toHaveLength(2)
   })
 
   it("keeps a draft's own currency, not the step currency", async () => {

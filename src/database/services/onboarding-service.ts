@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm"
 
-import { AccountPresets, accountPresetKey } from "~/constants/pre-sets-accounts"
+import {
+  accountPresetKey,
+  accountPresetsByKey,
+  isSameAccountAsPreset,
+} from "~/constants/pre-sets-accounts"
 import {
   getPresetGroups,
   isPresetAdded,
@@ -46,15 +50,11 @@ export async function commitOnboardingSelections(
   const existingAccountKeys = new Set(existingAccounts.map(accountPresetKey))
   const existingAccountIds = new Set(existingAccounts.map((a) => a.id))
   const hasPrimary = existingAccounts.some((a) => a.isPrimary === 1)
-  const presetsByKey = new Map(
-    AccountPresets.map((preset) => [accountPresetKey(preset), preset]),
-  )
-  // A custom account claims the preset with its icon (see `addAccountDraft`).
-  // Skip those presets too, so picks saved by older builds cannot create both.
-  const draftIcons = new Set(
-    selections.accountPicks.flatMap((pick) =>
-      pick.kind === "draft" ? [pick.data.icon] : [],
-    ),
+  // A custom account identical to a preset replaces it (see `addAccountDraft`).
+  // Those presets are skipped too, so picks saved by older builds cannot
+  // create both.
+  const drafts = selections.accountPicks.flatMap((pick) =>
+    pick.kind === "draft" ? [pick] : [],
   )
 
   // Keep the user's order: it decides which account becomes primary. A pick
@@ -67,8 +67,12 @@ export async function commitOnboardingSelections(
   for (const pick of selections.accountPicks) {
     if (pick.kind === "preset") {
       if (existingAccountKeys.has(pick.key)) continue
-      const preset = presetsByKey.get(pick.key)
-      if (!preset || draftIcons.has(preset.icon)) continue
+      const preset = accountPresetsByKey.get(pick.key)
+      if (
+        !preset ||
+        drafts.some((draft) => isSameAccountAsPreset(preset, draft.data))
+      )
+        continue
       accountsToCreate.push({
         data: {
           name: i18n.t(preset.name),

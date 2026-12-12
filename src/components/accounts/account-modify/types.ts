@@ -4,6 +4,8 @@ import type { Account } from "~/types/accounts"
 export interface AccountModifyContentProps {
   accountId: string
   account?: Account
+  /** Values for a new account the user already saved as a draft. */
+  initial?: AddAccountsFormSchema
   transactionCount?: number
   /**
    * When set, an add-mode save hands the validated data here instead of

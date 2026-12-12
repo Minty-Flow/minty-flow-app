@@ -32,11 +32,12 @@ import type { AccountModifyContentProps } from "./types"
 
 type UseAccountFormProps = Pick<
   AccountModifyContentProps,
-  "accountId" | "account" | "onSave"
+  "accountId" | "account" | "initial" | "onSave"
 >
 export function useAccountForm({
   accountId,
   account,
+  initial,
   onSave,
 }: UseAccountFormProps) {
   const { t } = useTranslation()
@@ -49,6 +50,8 @@ export function useAccountForm({
   const preferredCurrency = useMoneyFormattingStore((s) => s.preferredCurrency)
   const useCode =
     currencyRegistryService.getCurrencyByCode(preferredCurrency)?.code ?? "USD"
+  // An existing account wins; a draft being edited fills in the rest.
+  const source = account ?? initial
   const {
     control,
     handleSubmit: handleFormSubmit,
@@ -57,14 +60,14 @@ export function useAccountForm({
   } = useForm({
     resolver: zodResolver(isAddMode ? addAccountsSchema : editAccountsSchema),
     defaultValues: {
-      name: account?.name || "",
-      type: account?.type || AccountTypeEnum.CHECKING,
-      balance: account?.balance || 0,
-      currencyCode: account?.currencyCode || useCode,
-      icon: account?.icon || "wallet-outline",
-      colorSchemeName: account?.colorSchemeName || undefined,
-      isPrimary: account?.isPrimary || false,
-      excludeFromBalance: account?.excludeFromBalance || false,
+      name: source?.name || "",
+      type: source?.type || AccountTypeEnum.CHECKING,
+      balance: source?.balance || 0,
+      currencyCode: source?.currencyCode || useCode,
+      icon: source?.icon || "wallet-outline",
+      colorSchemeName: source?.colorSchemeName || undefined,
+      isPrimary: source?.isPrimary || false,
+      excludeFromBalance: source?.excludeFromBalance || false,
     },
   })
   const formIcon = useWatch({ control, name: "icon" })

@@ -11,7 +11,12 @@ import { Button } from "~/components/ui/button"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
-import { AccountPresets, accountPresetKey } from "~/constants/pre-sets-accounts"
+import {
+  AccountPresets,
+  accountPresetKey,
+  accountPresetsByKey,
+  isSameAccountAsPreset,
+} from "~/constants/pre-sets-accounts"
 import { useActiveAccountsQuery } from "~/database/drizzle/read-models/account-read-model"
 import { useOnboardingResume } from "~/hooks/use-onboarding-resume"
 import type { TranslationKey } from "~/i18n/config"
@@ -51,10 +56,52 @@ export default function OnboardingAccountsScreen() {
   const selectedPresetKeys = new Set(
     picks.flatMap((pick) => (pick.kind === "preset" ? [pick.key] : [])),
   )
-  // A draft with a preset's icon owns its preset row, so the row is disabled
-  // and cannot add a second, near-identical account. The type is ignored: the
-  // form defaults to checking, so matching on it would never claim a preset.
-  const draftIcons = new Set(drafts.map((draft) => draft.data.icon ?? null))
+  // A preset leaves the suggestions once it is picked, already in the database
+  // or duplicated by a custom account, so no account is offered twice.
+  const suggestedPresets = AccountPresets.filter(
+    (preset) =>
+      !existingKeys.has(accountPresetKey(preset)) &&
+      !selectedPresetKeys.has(accountPresetKey(preset)) &&
+      !drafts.some((draft) => isSameAccountAsPreset(preset, draft.data)),
+  )
+
+  // "Your accounts": the picks in order. A draft opens the form on its row;
+  // every row has its own remove button. Removing only drops the pick, it
+  // deletes no account.
+  type AddedRow = {
+    key: string
+    icon: string
+    name: string
+    meta: string
+    onEdit?: () => void
+    onRemove: () => void
+  }
+  const addedRows: AddedRow[] = picks.flatMap((pick) => {
+    if (pick.kind === "draft") {
+      return [
+        {
+          key: pick.id,
+          icon: pick.data.icon ?? "wallet-outline",
+          name: pick.data.name,
+          meta: `${t(`common.account.types.${pick.data.type}` as TranslationKey)} · ${pick.data.currencyCode}`,
+          onEdit: () => router.push(`/accounts/${pick.id}/modify?draft=true`),
+          onRemove: () => removeAccountDraft(pick.id),
+        },
+      ]
+    }
+    const preset = accountPresetsByKey.get(pick.key)
+    return preset
+      ? [
+          {
+            key: pick.key,
+            icon: preset.icon,
+            name: t(preset.name as TranslationKey),
+            meta: t(`common.account.types.${preset.type}`),
+            onRemove: () => toggleAccountPreset(pick.key),
+          },
+        ]
+      : []
+  })
 
   // The app needs somewhere to put a transaction, so keep at least one.
   const canContinue = accounts.length > 0 || picks.length > 0
@@ -89,88 +136,70 @@ export default function OnboardingAccountsScreen() {
           {t("onboarding.accounts.currencyHint")}
         </Text>
 
-        {drafts.length > 0 && (
+        {addedRows.length > 0 && (
           <>
             <Text style={styles.sectionLabel}>
               {t("onboarding.accounts.yours")}
             </Text>
             <View style={styles.cardList}>
-              {drafts.map((draft) => (
-                <View key={draft.id} style={[styles.card, styles.cardSelected]}>
-                  <DynamicIcon
-                    icon={draft.data.icon ?? "wallet-outline"}
-                    size={32}
-                  />
-                  <View style={styles.cardText}>
-                    <Text style={[styles.cardName, styles.cardNameSelected]}>
-                      {draft.data.name}
-                    </Text>
-                    <Text variant="muted" style={styles.cardMeta}>
-                      {draft.data.currencyCode}
-                    </Text>
-                  </View>
+              {addedRows.map((row) => (
+                <View key={row.key} style={styles.card}>
+                  <DynamicIcon icon={row.icon} size={32} />
                   <Pressable
-                    onPress={() => removeAccountDraft(draft.id)}
-                    hitSlop={10}
-                    accessibilityLabel={t("common.actions.delete")}
+                    style={styles.cardText}
+                    onPress={row.onEdit}
+                    disabled={!row.onEdit}
+                  >
+                    <Text style={styles.cardName}>{row.name}</Text>
+                    <Text variant="muted" style={styles.cardMeta}>
+                      {row.meta}
+                    </Text>
+                  </Pressable>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onPress={row.onRemove}
+                    accessibilityLabel={t("onboarding.accounts.remove")}
                   >
                     <IconSvg
-                      name="trash-outline"
+                      name="x-outline"
                       size={20}
                       color={styles.removeColor.color}
                     />
-                  </Pressable>
+                  </Button>
                 </View>
               ))}
             </View>
           </>
         )}
 
-        <Text style={[styles.sectionLabel, styles.suggestedLabel]}>
-          {t("onboarding.accounts.suggested")}
-        </Text>
+        {suggestedPresets.length > 0 && (
+          <>
+            <Text style={[styles.sectionLabel, styles.suggestedLabel]}>
+              {t("onboarding.accounts.suggested")}
+            </Text>
 
-        <View style={styles.cardList}>
-          {AccountPresets.map((preset) => {
-            const key = accountPresetKey(preset)
-            const isExisting = existingKeys.has(key)
-            const isTakenByDraft = draftIcons.has(preset.icon)
-            const isSelected = selectedPresetKeys.has(key) || isExisting
-            return (
-              <Pressable
-                key={key}
-                style={[
-                  styles.card,
-                  isSelected && styles.cardSelected,
-                  (isExisting || isTakenByDraft) && styles.cardAdded,
-                ]}
-                onPress={() => toggleAccountPreset(key)}
-                disabled={isExisting || isTakenByDraft}
-              >
-                <DynamicIcon icon={preset.icon} size={32} />
-                <View style={styles.cardText}>
-                  <Text
-                    style={[
-                      styles.cardName,
-                      isSelected && styles.cardNameSelected,
-                    ]}
-                  >
-                    {t(preset.name as TranslationKey)}
-                  </Text>
-                </View>
-                {isSelected && (
-                  <View style={styles.checkBadge}>
-                    <IconSvg
-                      name="check"
-                      size={18}
-                      color={styles.checkColor.color}
-                    />
+            <View style={styles.cardList}>
+              {suggestedPresets.map((preset) => (
+                <Pressable
+                  key={accountPresetKey(preset)}
+                  style={styles.card}
+                  onPress={() => toggleAccountPreset(accountPresetKey(preset))}
+                >
+                  <DynamicIcon icon={preset.icon} size={32} />
+                  <View style={styles.cardText}>
+                    <Text style={styles.cardName}>
+                      {t(preset.name as TranslationKey)}
+                    </Text>
+                    <Text variant="muted" style={styles.cardMeta}>
+                      {t(`common.account.types.${preset.type}`)}
+                    </Text>
                   </View>
-                )}
-              </Pressable>
-            )
-          })}
-        </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
 
         <Pressable
           style={styles.addNewButton}
@@ -259,12 +288,6 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius,
     backgroundColor: theme.colors.secondary,
   },
-  cardSelected: {
-    backgroundColor: `${theme.colors.primary}18`,
-  },
-  cardAdded: {
-    opacity: 0.45,
-  },
   cardText: {
     flex: 1,
   },
@@ -273,22 +296,8 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "600",
     color: theme.colors.onSurface,
   },
-  cardNameSelected: {
-    color: theme.colors.primary,
-  },
   cardMeta: {
     marginTop: 2,
-  },
-  checkBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: theme.colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkColor: {
-    color: theme.colors.onPrimary,
   },
   addNewButton: {
     flexDirection: "row",

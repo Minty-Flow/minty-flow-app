@@ -30,6 +30,7 @@ import { useAccountForm } from "./use-account-form"
 export function AccountModifyContent({
   accountId,
   account,
+  initial,
   transactionCount = 0,
   onSave,
 }: AccountModifyContentProps) {
@@ -69,7 +70,7 @@ export function AccountModifyContent({
     closeUnsavedSheet,
     openArchiveSheet,
     closeArchiveSheet,
-  } = useAccountForm({ accountId, account, onSave })
+  } = useAccountForm({ accountId, account, initial, onSave })
 
   if (!isAddMode && !account) {
     return <RouteLoadingState />
