@@ -186,6 +186,32 @@ describe("commitOnboardingSelections", () => {
     expect(rows.find((a) => a.id === "draft-1")?.isPrimary).toBe(0)
   })
 
+  it("skips a preset whose icon a draft claims", async () => {
+    const cashKey = accountPresetKey({
+      icon: "wallet-outline",
+      type: AccountTypeEnum.OTHER,
+    })
+    await commitOnboardingSelections(
+      {
+        accountPicks: [
+          { kind: "preset", key: cashKey },
+          {
+            kind: "draft",
+            id: "draft-1",
+            data: draftData({
+              icon: "wallet-outline",
+              type: AccountTypeEnum.CHECKING,
+            }),
+          },
+        ],
+        categoryKeys: emptyCategories,
+      },
+      "USD",
+    )
+
+    expect(savedAccounts().map((a) => a.id)).toEqual(["draft-1"])
+  })
+
   it("keeps a draft's own currency, not the step currency", async () => {
     await commitOnboardingSelections(
       {

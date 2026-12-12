@@ -49,6 +49,13 @@ export async function commitOnboardingSelections(
   const presetsByKey = new Map(
     AccountPresets.map((preset) => [accountPresetKey(preset), preset]),
   )
+  // A custom account claims the preset with its icon (see `addAccountDraft`).
+  // Skip those presets too, so picks saved by older builds cannot create both.
+  const draftIcons = new Set(
+    selections.accountPicks.flatMap((pick) =>
+      pick.kind === "draft" ? [pick.data.icon] : [],
+    ),
+  )
 
   // Keep the user's order: it decides which account becomes primary. A pick
   // that already exists is skipped, so a retry after a partial failure keeps
@@ -61,7 +68,7 @@ export async function commitOnboardingSelections(
     if (pick.kind === "preset") {
       if (existingAccountKeys.has(pick.key)) continue
       const preset = presetsByKey.get(pick.key)
-      if (!preset) continue
+      if (!preset || draftIcons.has(preset.icon)) continue
       accountsToCreate.push({
         data: {
           name: i18n.t(preset.name),

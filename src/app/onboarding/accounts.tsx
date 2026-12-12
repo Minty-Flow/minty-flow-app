@@ -105,10 +105,14 @@ export default function OnboardingAccountsScreen() {
                     <Text style={[styles.cardName, styles.cardNameSelected]}>
                       {draft.data.name}
                     </Text>
+                    <Text variant="muted" style={styles.cardMeta}>
+                      {draft.data.currencyCode}
+                    </Text>
                   </View>
                   <Pressable
                     onPress={() => removeAccountDraft(draft.id)}
                     hitSlop={10}
+                    accessibilityLabel={t("common.actions.delete")}
                   >
                     <IconSvg
                       name="trash-outline"
@@ -128,7 +132,7 @@ export default function OnboardingAccountsScreen() {
 
         <View style={styles.cardList}>
           {AccountPresets.map((preset) => {
-            const key = `${preset.icon}:${preset.type}`
+            const key = accountPresetKey(preset)
             const isExisting = existingKeys.has(key)
             const isTakenByDraft = draftIcons.has(preset.icon)
             const isSelected = selectedPresetKeys.has(key) || isExisting
@@ -271,6 +275,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   cardNameSelected: {
     color: theme.colors.primary,
+  },
+  cardMeta: {
+    marginTop: 2,
   },
   checkBadge: {
     width: 28,

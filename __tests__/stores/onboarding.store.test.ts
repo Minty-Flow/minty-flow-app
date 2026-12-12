@@ -121,6 +121,36 @@ describe("onboarding account picks", () => {
     ])
   })
 
+  it("claims a picked preset by icon, whatever the draft's type", () => {
+    const store = useOnboardingStore.getState()
+    store.toggleAccountPreset("wallet-outline:other")
+    store.toggleAccountPreset("pig:savings")
+
+    // The form defaults to checking: matching on type as well would append a
+    // second wallet account and leave the preset one behind.
+    store.addAccountDraft(
+      "draft-1",
+      draftData({
+        name: "Cash",
+        icon: "wallet-outline",
+        type: AccountTypeEnum.CHECKING,
+      }),
+    )
+
+    expect(useOnboardingStore.getState().accountPicks).toEqual([
+      {
+        kind: "draft",
+        id: "draft-1",
+        data: draftData({
+          name: "Cash",
+          icon: "wallet-outline",
+          type: AccountTypeEnum.CHECKING,
+        }),
+      },
+      { kind: "preset", key: "pig:savings" },
+    ])
+  })
+
   it("appends a draft that matches no preset", () => {
     const store = useOnboardingStore.getState()
     store.toggleAccountPreset("credit-card:checking")
@@ -147,5 +177,32 @@ describe("onboarding account picks", () => {
 
     const picks: AccountPick[] = useOnboardingStore.getState().accountPicks
     expect(picks).toEqual([])
+  })
+})
+
+describe("onboarding store migration", () => {
+  const migrate = (state: unknown) =>
+    useOnboardingStore.persist.getOptions().migrate?.(state, 0) as {
+      accountPicks: AccountPick[]
+      chosenCurrency: string | null
+      accountKeys?: string[]
+    }
+
+  it("turns old accountKeys into ordered preset picks", () => {
+    const state = migrate({
+      accountKeys: ["wallet-outline:other", "credit-card:checking"],
+      chosenCurrency: "EUR",
+    })
+
+    expect(state.accountPicks).toEqual([
+      { kind: "preset", key: "wallet-outline:other" },
+      { kind: "preset", key: "credit-card:checking" },
+    ])
+    expect(state.chosenCurrency).toBe("EUR")
+    expect(state.accountKeys).toBeUndefined()
+  })
+
+  it("starts with no account picks when the old state had none", () => {
+    expect(migrate({ chosenCurrency: null }).accountPicks).toEqual([])
   })
 })
