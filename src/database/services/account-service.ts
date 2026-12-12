@@ -32,9 +32,10 @@ import { assertMinorUnits } from "~/utils/money"
 
 export async function createAccount(
   data: AddAccountsFormSchema,
+  options?: { id?: string },
 ): Promise<string> {
   assertMinorUnits(data.balance)
-  const id = generateId()
+  const id = options?.id ?? generateId()
   const now = new Date().toISOString()
 
   const result = await runInTransaction("account.create", (db) => {
