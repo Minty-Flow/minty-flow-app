@@ -533,6 +533,10 @@
           "saturday": "Saturday",
           "sunday": "Sunday",
           "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
           "useDeviceSetting": "Use device setting",
           "basedOnDevice": "Based on your device settings"
         },

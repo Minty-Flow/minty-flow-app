@@ -23,9 +23,12 @@ function getPresetOptions(): PresetOption[] {
     },
     {
       id: "thisWeek",
-      getRange: () => {
+      getRange: (weekStartsOn?: number) => {
         const now = new Date()
-        return { start: startOfAppWeek(now), end: endOfAppWeek(now) }
+        return {
+          start: startOfAppWeek(now, weekStartsOn),
+          end: endOfAppWeek(now, weekStartsOn),
+        }
       },
     },
     {

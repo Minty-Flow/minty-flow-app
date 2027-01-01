@@ -86,7 +86,8 @@
 │   │   └── create-test-db.ts
 │   ├── i18n/
 │   │   ├── language.constants.test.ts
-│   │   └── plural-rules.test.ts
+│   │   ├── plural-rules.test.ts
+│   │   └── week-start-labels.test.ts
 │   ├── plugins/
 │   │   └── with-android-release-apks.test.ts
 │   ├── schemas/
@@ -111,6 +112,7 @@
 │       ├── csv.test.ts
 │       ├── detail-totals.test.ts
 │       ├── device-calendar.test.ts
+│       ├── get-week-start-on.test.ts
 │       ├── live-progress.test.ts
 │       ├── local-day-key.test.ts
 │       ├── money.test.ts
@@ -707,7 +709,8 @@
 │   │   ├── use-tab-visibility.tsx
 │   │   ├── use-time-reactivity.ts
 │   │   ├── use-transaction-lifecycle-sync.ts
-│   │   └── use-transaction-list-state.ts
+│   │   ├── use-transaction-list-state.ts
+│   │   └── use-week-starts-on.ts
 │   ├── i18n/
 │   │   ├── translation/
 │   │   │   ├── ar.json

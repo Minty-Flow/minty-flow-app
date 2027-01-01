@@ -10,6 +10,7 @@ import {
   settingsStyles,
 } from "~/components/settings/settings-list"
 import { ChevronIcon } from "~/components/ui/chevron-icon"
+import { useDeviceWeekStartsOn } from "~/hooks/use-week-starts-on"
 import type { TranslationKey } from "~/i18n/config"
 import {
   type ClockFormatPreference,
@@ -19,7 +20,7 @@ import {
   useWeekStartStore,
   type WeekStartPreference,
 } from "~/stores/week-start.store"
-import { getDeviceWeekStartsOn } from "~/utils/get-week-start-on"
+import { getWeekDayKey } from "~/utils/get-week-start-on"
 import {
   formatClockPreview,
   formatDatePreview,
@@ -32,11 +33,6 @@ const WEEK_DAY_OPTIONS: WeekStartPreference[] = [
   "sunday",
   "monday",
 ]
-const NUM_TO_WEEK_PREF: Record<number, WeekStartPreference> = {
-  0: "sunday",
-  1: "monday",
-  6: "saturday",
-}
 
 export default function CalendarFormattingScreen() {
   const { t } = useTranslation()
@@ -48,11 +44,12 @@ export default function CalendarFormattingScreen() {
   const [dateSheetVisible, setDateSheetVisible] = useState(false)
   const weekStart = useWeekStartStore((s) => s.weekStart)
   const setWeekStart = useWeekStartStore((s) => s.setWeekStart)
+  const deviceWeekStartsOn = useDeviceWeekStartsOn()
   const now = new Date()
   // "auto" highlights the format the device resolves to; "Default" for the first
   // day always names the device day, whatever is currently selected.
   const activeClock = resolveClockFormat(clockFormat)
-  const deviceWeekDay = NUM_TO_WEEK_PREF[getDeviceWeekStartsOn()] ?? "monday"
+  const deviceWeekDay = getWeekDayKey(deviceWeekStartsOn)
   const calendarKey = (suffix: string) =>
     `screens.settings.preferences.calendarFormat.${suffix}` as TranslationKey
 

@@ -9,6 +9,8 @@ vi.mock("~/utils/get-week-start-on", () => ({ getWeekStartsOn: () => 1 }))
 
 import {
   buildStatsDateRange,
+  formatIntervalLabel,
+  generateDateBuckets,
   navigateRange,
   startAllTimeRange,
 } from "~/utils/stats-date-range"
@@ -56,6 +58,26 @@ describe("previous period", () => {
     const next = navigateRange(range, "custom", "next")
     expect(endsAtEndOfDay(next.previousTo)).toBe(true)
     expect(next.previousFrom.getHours()).toBe(0)
+  })
+})
+
+describe("explicit week start", () => {
+  it("starts week buckets on the given day", () => {
+    const sunday = new Date(2026, 0, 11)
+    const buckets = generateDateBuckets(
+      sunday,
+      new Date(2026, 0, 12),
+      "week",
+      6,
+    )
+    expect(buckets[0]).toEqual(new Date(2026, 0, 10))
+  })
+
+  it("numbers weeks from the given day", () => {
+    const sunday = new Date(2026, 0, 11)
+    const saturdayFirst = formatIntervalLabel(sunday, "week", 6)
+    const mondayFirst = formatIntervalLabel(sunday, "week", 1)
+    expect(saturdayFirst).not.toBe(mondayFirst)
   })
 })
 

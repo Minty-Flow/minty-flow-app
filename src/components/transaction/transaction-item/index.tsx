@@ -17,6 +17,7 @@ import {
   restoreTransaction,
 } from "~/database/services/ledger-service"
 import { useIsConfirmable } from "~/hooks/use-time-reactivity"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import { isPreapproved } from "~/services/auto-confirmation-service"
 import { usePendingTransactionsStore } from "~/stores/pending-transactions.store"
 import { useTransactionItemAppearanceStore } from "~/stores/transaction-item-appearance.store"
@@ -94,6 +95,7 @@ export const TransactionItem = ({
 }: TransactionItemProps) => {
   const swipeableRef = useRef<SwipeableMethods | null>(null)
   const { t } = useTranslation()
+  const weekStartsOn = useWeekStartsOn()
   const {
     id,
     account,
@@ -204,7 +206,7 @@ export const TransactionItem = ({
         : ` • ${category.name}`
       : ""
   const timeSegment = isUpcoming
-    ? ` • ${formatFriendlyDate(transactionDate)}, ${formatReadableTime(transactionDate)}`
+    ? ` • ${formatFriendlyDate(transactionDate, weekStartsOn)}, ${formatReadableTime(transactionDate)}`
     : ` • ${formatReadableTime(transactionDate)}`
   const subtitleText = `${accountLabel}${categorySegment}${timeSegment}`
   const showRecurringBadge = isAutoRecurring

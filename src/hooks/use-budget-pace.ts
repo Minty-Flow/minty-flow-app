@@ -1,6 +1,7 @@
 import { budgetsSpentQuery } from "~/database/drizzle/read-models/budget-spend-query"
 import { useLiveQuery } from "~/database/drizzle/use-live-query"
 import { useDayKey } from "~/hooks/use-time-reactivity"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import { useBudgetPaceStore } from "~/stores/budget-pace.store"
 import {
   type BudgetOnPace,
@@ -57,9 +58,13 @@ export function useBudgetsOnPace(): BudgetOnPace[] {
 }
 
 // Takes the day key so that the compiled hook re-reads the clock when it moves.
-function getPaceWindows(budgets: Budget[], _dayKey: string) {
+function getPaceWindows(
+  budgets: Budget[],
+  _dayKey: string,
+  weekStartsOn: number,
+) {
   return budgets.map((budget) => {
-    const model = getBudgetProgressModel(budget, 0)
+    const model = getBudgetProgressModel(budget, 0, undefined, weekStartsOn)
     return {
       // The period is part of the key, so a result left over from the previous
       // period is never read as this period's spending.
@@ -80,8 +85,9 @@ function getPaceWindows(budgets: Budget[], _dayKey: string) {
  */
 export function useComputedBudgetsOnPace(budgets: Budget[]): BudgetOnPace[] {
   const dayKey = useDayKey()
+  const weekStartsOn = useWeekStartsOn()
   const sensitivity = useNotificationStore((s) => s.paceSensitivity)
-  const windows = getPaceWindows(budgets, dayKey)
+  const windows = getPaceWindows(budgets, dayKey, weekStartsOn)
   const queryKey = JSON.stringify(
     windows.map(({ key, budget, to }) => [
       key,
@@ -106,7 +112,7 @@ export function useComputedBudgetsOnPace(budgets: Budget[]): BudgetOnPace[] {
     return [
       {
         budget,
-        periodKey: getBudgetPeriodKey(budget),
+        periodKey: getBudgetPeriodKey(budget, undefined, weekStartsOn),
         overage: paceOverageMinor(input),
       },
     ]

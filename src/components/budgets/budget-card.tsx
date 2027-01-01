@@ -12,10 +12,10 @@ import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
 import { useBudgetSpent } from "~/database/drizzle/read-models/progress-read-model"
 import { useMinuteTick } from "~/hooks/use-time-reactivity"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import type { TranslationKey } from "~/i18n/config"
 import { useLanguageStore } from "~/stores/language.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
-import { useWeekStartStore } from "~/stores/week-start.store"
 import type { Budget } from "~/types/budgets"
 import type { Category } from "~/types/categories"
 import { roundToSafeInteger } from "~/utils/money"
@@ -45,11 +45,16 @@ function loadAlertedKeys(): Set<string> {
 }
 type BudgetAlertCtx = Pick<Budget, "id" | "period" | "startDate">
 const alertedKeys = loadAlertedKeys()
-function hasAlertedInPeriod(budget: BudgetAlertCtx): boolean {
-  return alertedKeys.has(`${budget.id}:${getBudgetPeriodKey(budget)}`)
+function hasAlertedInPeriod(
+  budget: BudgetAlertCtx,
+  weekStartsOn: number,
+): boolean {
+  return alertedKeys.has(
+    `${budget.id}:${getBudgetPeriodKey(budget, undefined, weekStartsOn)}`,
+  )
 }
-function markAlerted(budget: BudgetAlertCtx): void {
-  const key = `${budget.id}:${getBudgetPeriodKey(budget)}`
+function markAlerted(budget: BudgetAlertCtx, weekStartsOn: number): void {
+  const key = `${budget.id}:${getBudgetPeriodKey(budget, undefined, weekStartsOn)}`
   alertedKeys.add(key)
   budgetAlertStorage.set(ALERTED_STORAGE_KEY, JSON.stringify([...alertedKeys]))
 }
@@ -65,7 +70,7 @@ export function BudgetCard({ budget, categories, onPress }: BudgetCardProps) {
   const isRTL = useLanguageStore((s) => s.isRTL)
   const privacyMode = useMoneyFormattingStore((s) => s.privacyMode)
   const currencyLook = useMoneyFormattingStore((s) => s.currencyLook)
-  const weekStart = useWeekStartStore((s) => s.weekStart)
+  const weekStartsOn = useWeekStartsOn()
   const linkedCategories = budget.categoryIds
     .map((id) => categories.find((c) => c.id === id))
     .filter((c): c is NonNullable<typeof c> => Boolean(c))
@@ -77,15 +82,19 @@ export function BudgetCard({ budget, categories, onPress }: BudgetCardProps) {
     // `tick` consumed to make the dep array honest — fires recompute each minute
     // so rolling periods (daily/weekly/monthly/yearly) snap at boundary cross.
     void tick
-    void weekStart
-    return getBudgetProgressModel(budget, 0)
+    return getBudgetProgressModel(budget, 0, undefined, weekStartsOn)
   })()
   const spentAmount = useBudgetSpent(
     budget,
     progressWindow.periodStart,
     progressWindow.periodEnd,
   )
-  const progress = getBudgetProgressModel(budget, spentAmount)
+  const progress = getBudgetProgressModel(
+    budget,
+    spentAmount,
+    undefined,
+    weekStartsOn,
+  )
   const {
     spent,
     limit,
@@ -112,9 +121,9 @@ export function BudgetCard({ budget, categories, onPress }: BudgetCardProps) {
       period: budgetPeriod,
       startDate: new Date(budgetStartDateMs),
     }
-    if (hasAlertedInPeriod(ctx)) return
+    if (hasAlertedInPeriod(ctx, weekStartsOn)) return
     if (spent / limit >= alertThreshold / 100) {
-      markAlerted(ctx)
+      markAlerted(ctx, weekStartsOn)
       Toast.show({
         type: "info",
         title: budgetName,
@@ -130,6 +139,7 @@ export function BudgetCard({ budget, categories, onPress }: BudgetCardProps) {
     budgetPeriod,
     budgetStartDateMs,
     budgetName,
+    weekStartsOn,
     t,
   ])
   const statusColor = {

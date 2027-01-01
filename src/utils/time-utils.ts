@@ -315,16 +315,23 @@ export function endOfAppWeek(date: Date, weekStartsOn?: Day | number): Date {
   })
 }
 
-function isSameAppWeek(a: Date, b: Date): boolean {
-  return isSameWeek(a, b, { weekStartsOn: getWeekStartsOn() })
+function isSameAppWeek(
+  a: Date,
+  b: Date,
+  weekStartsOn: number = getWeekStartsOn(),
+): boolean {
+  return isSameWeek(a, b, { weekStartsOn: weekStartsOn as Day })
 }
 
 /**
  * Week-of-year number anchored to the app's week start — unlike `getISOWeek`,
  * which is always Monday-anchored and drifts a week off its own buckets.
  */
-export function getAppWeek(date: Date): number {
-  return getWeek(date, { weekStartsOn: getWeekStartsOn() })
+export function getAppWeek(
+  date: Date,
+  weekStartsOn: number = getWeekStartsOn(),
+): number {
+  return getWeek(date, { weekStartsOn: weekStartsOn as Day })
 }
 
 function formatWithPattern(date: DateInput, pattern: string): string {
@@ -348,7 +355,10 @@ export function formatReadableTime(date: DateInput): string {
 }
 
 /** FRIENDLY: "Today", "Last Wednesday", etc. */
-export function formatFriendlyDate(date: DateInput): string {
+export function formatFriendlyDate(
+  date: DateInput,
+  weekStartsOn: number = getWeekStartsOn(),
+): string {
   const dateObj = toDate(date)
   if (!dateObj) return t("dates.unknown")
 
@@ -364,19 +374,31 @@ export function formatFriendlyDate(date: DateInput): string {
   if (dateStyle === "full") {
     const now = new Date()
 
-    if (isThisWeek(dateObj, { weekStartsOn: getWeekStartsOn() as Day })) {
+    if (isThisWeek(dateObj, { weekStartsOn: weekStartsOn as Day })) {
       return t("dates.thisDay", {
         day: fmt(dateObj, FORMAT.DAY_NAME),
       })
     }
 
-    if (isSameAppWeek(dateObj, startOfAppWeek(subWeeks(now, 1)))) {
+    if (
+      isSameAppWeek(
+        dateObj,
+        startOfAppWeek(subWeeks(now, 1), weekStartsOn),
+        weekStartsOn,
+      )
+    ) {
       return t("dates.lastDay", {
         day: fmt(dateObj, FORMAT.DAY_NAME),
       })
     }
 
-    if (isSameAppWeek(dateObj, startOfAppWeek(addWeeks(now, 1)))) {
+    if (
+      isSameAppWeek(
+        dateObj,
+        startOfAppWeek(addWeeks(now, 1), weekStartsOn),
+        weekStartsOn,
+      )
+    ) {
       return t("dates.nextDay", {
         day: fmt(dateObj, FORMAT.DAY_NAME),
       })

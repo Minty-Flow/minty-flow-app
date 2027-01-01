@@ -33,7 +33,7 @@ import {
   TransactionSubTypeEnum,
   TransactionTypeEnum,
 } from "~/types/transactions"
-import { getWeekStartsOn } from "~/utils/get-week-start-on"
+import { getWeekStartsOn, type WeekStartDay } from "~/utils/get-week-start-on"
 import { roundToSafeInteger } from "~/utils/money"
 import {
   formatIntervalLabel,
@@ -346,12 +346,13 @@ function computeDailyData(
 function getBucketKey(
   date: Date,
   interval: "day" | "week" | "month" | "year",
+  weekStartsOn: WeekStartDay,
 ): string {
   switch (interval) {
     case "day":
       return formatDateKey(date)
     case "week":
-      return formatDateKey(startOfAppWeek(date))
+      return formatDateKey(startOfAppWeek(date, weekStartsOn))
     case "month":
       return formatMonthKey(startOfMonth(date))
     case "year":
@@ -363,21 +364,31 @@ function computeIntervalData(
   currentRows: StatsRawRow[],
   previousRows: StatsRawRow[],
   range: StatsDateRange,
+  weekStartsOn: WeekStartDay,
 ): IntervalDataPoint[] {
   const { interval } = range
-  const buckets = generateDateBuckets(range.from, range.to, interval)
+  const buckets = generateDateBuckets(
+    range.from,
+    range.to,
+    interval,
+    weekStartsOn,
+  )
   const prevBuckets = generateDateBuckets(
     range.previousFrom,
     range.previousTo,
     interval,
+    weekStartsOn,
   )
 
   const currentMap = new Map<string, { expense: number; income: number }>()
   for (const b of buckets) {
-    currentMap.set(getBucketKey(b, interval), { expense: 0, income: 0 })
+    currentMap.set(getBucketKey(b, interval, weekStartsOn), {
+      expense: 0,
+      income: 0,
+    })
   }
   for (const row of currentRows) {
-    const key = getBucketKey(row.date, interval)
+    const key = getBucketKey(row.date, interval, weekStartsOn)
     const entry = currentMap.get(key)
     if (!entry) continue
     entry.expense += expenseContribution(row)
@@ -388,11 +399,11 @@ function computeIntervalData(
   const prevMap = new Map<string, { expense: number; income: number }>()
   for (const b of prevBuckets) {
     const entry = { expense: 0, income: 0 }
-    prevMap.set(getBucketKey(b, interval), entry)
+    prevMap.set(getBucketKey(b, interval, weekStartsOn), entry)
     prevValues.push(entry)
   }
   for (const row of previousRows) {
-    const key = getBucketKey(row.date, interval)
+    const key = getBucketKey(row.date, interval, weekStartsOn)
     const entry = prevMap.get(key)
     if (!entry) continue
     entry.expense += expenseContribution(row)
@@ -400,11 +411,11 @@ function computeIntervalData(
   }
 
   return buckets.map((bucket, i) => {
-    const key = getBucketKey(bucket, interval)
+    const key = getBucketKey(bucket, interval, weekStartsOn)
     const curr = currentMap.get(key) ?? { expense: 0, income: 0 }
     const prev = prevValues[i] ?? { expense: 0, income: 0 }
     return {
-      label: formatIntervalLabel(bucket, interval),
+      label: formatIntervalLabel(bucket, interval, weekStartsOn),
       date: bucket,
       expense: curr.expense,
       income: curr.income,
@@ -546,6 +557,7 @@ function computeSpendingByDayOfWeek(
   rows: StatsRawRow[],
   from: Date,
   to: Date,
+  weekStartsOn: WeekStartDay,
 ): DayOfWeekPoint[] {
   const totals = new Array(7).fill(0) as number[]
   for (const row of rows) {
@@ -558,8 +570,7 @@ function computeSpendingByDayOfWeek(
     dayCounts[getDay(bucket)]++
   }
 
-  const weekStart = getWeekStartsOn()
-  const dayOrder = Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7)
+  const dayOrder = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7)
 
   return dayOrder.map((day) => {
     const count = dayCounts[day] ?? 1
@@ -758,6 +769,7 @@ async function computeCurrencyStats(
   pendingMap: Map<string, PendingSummary>,
   range: StatsDateRange,
   accounts: RowAccount[],
+  weekStartsOn: WeekStartDay,
 ): Promise<CurrencyStats[]> {
   const accountMap = new Map(accounts.map((a) => [a.id, a]))
 
@@ -792,7 +804,12 @@ async function computeCurrencyStats(
           : null
 
       const dailyData = computeDailyData(currRows, range.from, range.to)
-      const intervalData = computeIntervalData(currRows, prevRows, range)
+      const intervalData = computeIntervalData(
+        currRows,
+        prevRows,
+        range,
+        weekStartsOn,
+      )
       const categoryBreakdown = computeCategoryBreakdown(currRows, prevRows)
       const topCategory =
         categoryBreakdown.length > 0 ? (categoryBreakdown[0] ?? null) : null
@@ -815,6 +832,7 @@ async function computeCurrencyStats(
         currRows,
         range.from,
         range.to,
+        weekStartsOn,
       )
       const forecast =
         prevRows.length > 0 ? computeForecast(currRows, range) : null
@@ -994,7 +1012,10 @@ export async function fetchWrappedInsights(
   }))
 }
 
-export async function fetchAllStatsData(range: StatsDateRange) {
+export async function fetchAllStatsData(
+  range: StatsDateRange,
+  weekStartsOn = getWeekStartsOn(),
+) {
   // `allTime` has no prior period, so it carries its own range as the previous
   // one. Fetching that would re-read the entire history and then report every
   // metric as unchanged against itself; no rows means "no previous" instead.
@@ -1018,5 +1039,6 @@ export async function fetchAllStatsData(range: StatsDateRange) {
     pendingMap,
     range,
     accounts,
+    weekStartsOn,
   )
 }

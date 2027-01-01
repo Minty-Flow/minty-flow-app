@@ -20,6 +20,7 @@ function getBudgetPeriodBounds(
   startDate: Date,
   endDate: Date | null,
   now = new Date(),
+  weekStartsOn?: number,
 ): { periodStart: Date; periodEnd: Date } {
   switch (period) {
     case "daily":
@@ -37,8 +38,8 @@ function getBudgetPeriodBounds(
       }
     case "weekly":
       return {
-        periodStart: startOfAppWeek(now),
-        periodEnd: endOfAppWeek(now),
+        periodStart: startOfAppWeek(now, weekStartsOn),
+        periodEnd: endOfAppWeek(now, weekStartsOn),
       }
     case "monthly":
       return {
@@ -69,12 +70,13 @@ function getBudgetPeriodBounds(
 export function getBudgetPeriodKey(
   budget: Pick<Budget, "period" | "startDate">,
   now = new Date(),
+  weekStartsOn?: number,
 ): string {
   switch (budget.period) {
     case "daily":
       return formatDateKey(now)
     case "weekly":
-      return formatDateKey(startOfAppWeek(now))
+      return formatDateKey(startOfAppWeek(now, weekStartsOn))
     case "monthly":
       return formatMonthKey(now)
     case "yearly":
@@ -85,15 +87,17 @@ export function getBudgetPeriodKey(
 }
 
 export function getBudgetProgressModel(
-  budget: Budget,
+  budget: Pick<Budget, "period" | "startDate" | "endDate" | "amount">,
   spent: number,
   now = new Date(),
+  weekStartsOn?: number,
 ) {
   const { periodStart, periodEnd } = getBudgetPeriodBounds(
     budget.period,
     budget.startDate,
     budget.endDate,
     now,
+    weekStartsOn,
   )
   const limit = budget.amount
   const totalDays =

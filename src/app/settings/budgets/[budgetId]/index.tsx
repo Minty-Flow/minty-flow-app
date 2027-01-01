@@ -27,10 +27,10 @@ import {
   useTransactions,
 } from "~/database/drizzle/read-models/transaction-read-model"
 import { useSingleOpenSwipeable } from "~/hooks/use-transaction-list-state"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import type { TranslationKey } from "~/i18n/config"
 import { useLanguageStore } from "~/stores/language.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
-import { useWeekStartStore } from "~/stores/week-start.store"
 import {
   getLiveBudgetSpent,
   getLiveBudgetSpentByCategory,
@@ -56,7 +56,7 @@ function BudgetDetailInner({ budgetId }: { budgetId: string }) {
     useSingleOpenSwipeable()
   const budgetsQuery = useBudgetsQuery()
   const budget = budgetsQuery.data.find((item) => item.id === budgetId)
-  const weekStart = useWeekStartStore((s) => s.weekStart)
+  const weekStartsOn = useWeekStartsOn()
   // Archived accounts still hold the budget's rows, so name them too.
   const allAccounts = useAccounts()
   const allCategories = useCategories()
@@ -76,8 +76,7 @@ function BudgetDetailInner({ budgetId }: { budgetId: string }) {
   })()
   const periodRange = (() => {
     if (!budget) return null
-    void weekStart
-    const progress = getBudgetProgressModel(budget, 0)
+    const progress = getBudgetProgressModel(budget, 0, undefined, weekStartsOn)
     return {
       periodStart: progress.periodStart.toISOString(),
       periodEnd: progress.periodEnd.toISOString(),
@@ -155,7 +154,7 @@ function BudgetDetailInner({ budgetId }: { budgetId: string }) {
     daysRemaining,
     spendRatio,
     status,
-  } = getBudgetProgressModel(budget, spentAmount)
+  } = getBudgetProgressModel(budget, spentAmount, undefined, weekStartsOn)
   const statusColor = {
     onTrack: theme.colors.semantic.income,
     watch: theme.colors.semantic.warning,

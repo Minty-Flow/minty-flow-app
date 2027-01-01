@@ -9,9 +9,8 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles"
 
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
-import { useWeekStartStore } from "~/stores/week-start.store"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import type { DailyDataPoint } from "~/types/stats"
-import { getWeekStartsOn } from "~/utils/get-week-start-on"
 import { formatMoney } from "~/utils/number-format"
 import {
   formatDateKey,
@@ -138,7 +137,7 @@ export function SpendingHeatmap({
 }: SpendingHeatmapProps) {
   const { t } = useTranslation()
   const { theme } = useUnistyles()
-  const weekStartsOn = useWeekStartStore(() => getWeekStartsOn())
+  const weekStartsOn = useWeekStartsOn()
   const { weeks, bucketOf, labels } = useMemo(() => {
     const expenseByKey = buildExpenseByKey(dailyData)
     const weeks = buildWeeks(from, to, expenseByKey, weekStartsOn)

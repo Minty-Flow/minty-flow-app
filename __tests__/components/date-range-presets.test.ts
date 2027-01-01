@@ -9,10 +9,10 @@ vi.mock("~/utils/get-week-start-on", () => ({ getWeekStartsOn: () => 1 }))
 
 import { PRESETS } from "~/components/date-range-preset-sheet/presets"
 
-function range(id: string) {
+function range(id: string, weekStartsOn?: number) {
   const preset = PRESETS.find((p) => p.id === id)
   if (!preset) throw new Error(`no preset ${id}`)
-  return preset.getRange()
+  return preset.getRange(weekStartsOn)
 }
 
 describe("date range presets", () => {
@@ -28,5 +28,13 @@ describe("date range presets", () => {
     expect(range("last30").end.getMonth()).toBe(1)
     expect(range("thisYear").start).toEqual(new Date(2026, 0, 1))
     expect(range("allTime").end.getMonth()).toBe(1)
+  })
+
+  it("uses an explicit week start for This week", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 0, 11, 12))
+    const week = range("thisWeek", 6)
+    expect(week.start).toEqual(new Date(2026, 0, 10))
+    expect(week.end.getDate()).toBe(16)
   })
 })

@@ -15,6 +15,7 @@ import {
 import { ListItem } from "~/components/ui/list-item"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import { formatLoanDate } from "~/utils/time-utils"
 
 import { dateRangePresetSheetStyles as styles } from "./date-range-preset-sheet.styles"
@@ -41,6 +42,7 @@ export const DateRangePresetSheetContent = ({
 }: DateRangePresetSheetContentProps) => {
   const { t } = useTranslation()
   const { theme } = useUnistyles()
+  const weekStartsOn = useWeekStartsOn()
   const now = new Date()
   const [expandedSection, setExpandedSection] = useState<ExpandedSection>(null)
   /** Custom range */
@@ -66,7 +68,7 @@ export const DateRangePresetSheetContent = ({
     setExpandedSection((prev) => (prev === section ? null : section))
   }
   const handlePresetSelect = (preset: PresetOption) => {
-    const { start, end } = preset.getRange()
+    const { start, end } = preset.getRange(weekStartsOn)
     onSave(start, end, preset.id)
     onRequestClose()
   }

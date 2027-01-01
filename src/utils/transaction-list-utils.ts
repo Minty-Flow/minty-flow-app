@@ -238,6 +238,7 @@ export function getSectionKeyAndTitle(
   date: Date,
   groupBy: GroupByOption,
   allTimeLabel: string,
+  weekStartsOn?: number,
 ): { key: string; title: () => string } {
   switch (groupBy) {
     case "hour":
@@ -251,7 +252,7 @@ export function getSectionKeyAndTitle(
         title: () => formatSectionDateTitle(date),
       }
     case "week": {
-      const weekStart = startOfAppWeek(date)
+      const weekStart = startOfAppWeek(date, weekStartsOn)
       return {
         key: formatWeekKey(weekStart),
         title: () => formatWeekTitle(weekStart),
@@ -292,6 +293,7 @@ export function buildTransactionSections(
   list: TransactionWithRelations[],
   groupBy: GroupByOption,
   allTimeLabel: string,
+  weekStartsOn?: number,
 ): TransactionSection[] {
   if (list.length === 0) {
     return []
@@ -340,6 +342,7 @@ export function buildTransactionSections(
         d,
         groupBy,
         allTimeLabel,
+        weekStartsOn,
       )
 
       if (!grouped[dateKey]) {

@@ -27,9 +27,9 @@ import {
 import { createResultCache } from "~/database/utils/result-cache"
 import { useIsActiveTab } from "~/hooks/use-tab-visibility"
 import { useDayKey } from "~/hooks/use-time-reactivity"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import i18n from "~/i18n/config"
 import { useCalendarFormatStore } from "~/stores/calendar-format.store"
-import { useWeekStartStore } from "~/stores/week-start.store"
 import type { Account } from "~/types/accounts"
 import type {
   CurrencyStats,
@@ -38,7 +38,7 @@ import type {
   StatsSupplement,
   WrappedInsights,
 } from "~/types/stats"
-import { getWeekStartsOn } from "~/utils/get-week-start-on"
+import type { WeekStartDay } from "~/utils/get-week-start-on"
 import { logger } from "~/utils/logger"
 import {
   buildMonthRange,
@@ -109,11 +109,14 @@ const statsCache = createResultCache<CurrencyStats[]>(4)
 let isCacheWatching = false
 
 /** Everything besides the rows that changes the result, labels included. */
-function statsCacheKey(range: StatsDateRange): string {
+function statsCacheKey(
+  range: StatsDateRange,
+  weekStartsOn: WeekStartDay,
+): string {
   const { dateStyle, dateOrder } = useCalendarFormatStore.getState()
   return JSON.stringify([
     range,
-    getWeekStartsOn(),
+    weekStartsOn,
     i18n.language,
     dateStyle,
     dateOrder,
@@ -122,12 +125,17 @@ function statsCacheKey(range: StatsDateRange): string {
 }
 
 /** One read per period, shared by the stats screens until the data changes. */
-function readStats(range: StatsDateRange): Promise<CurrencyStats[]> {
+function readStats(
+  range: StatsDateRange,
+  weekStartsOn: WeekStartDay,
+): Promise<CurrencyStats[]> {
   if (!isCacheWatching) {
     watchTables(STATS_TABLES.map(getTableName), statsCache.clear)
     isCacheWatching = true
   }
-  return statsCache.read(statsCacheKey(range), () => fetchAllStatsData(range))
+  return statsCache.read(statsCacheKey(range, weekStartsOn), () =>
+    fetchAllStatsData(range, weekStartsOn),
+  )
 }
 
 function computeSupplements(accounts: Account[]): StatsSupplement[] {
@@ -210,8 +218,7 @@ export function useStatsRange(
       ? initial.range.from
       : (init?.from ?? new Date()),
   )
-  const _weekStart = useWeekStartStore((s) => s.weekStart)
-  const weekStartsOn = getWeekStartsOn()
+  const weekStartsOn = useWeekStartsOn()
   const firstTransaction = useLiveQuery(firstTransactionDateQuery())
   const firstDate = firstTransaction.data[0]?.date
   const dateRange = useMemo(() => {
@@ -329,6 +336,7 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     setMonthRange,
     navigate,
   } = useStatsRange(init, markLoading)
+  const weekStartsOn = useWeekStartsOn()
   const fetchIdRef = useRef(0)
   const activeFetchCountRef = useRef(0)
   const accounts = useActiveAccounts()
@@ -345,47 +353,68 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     () => computeSupplements(accounts),
     [accountsSignature],
   )
-  const fetchData = useCallback(async (range: StatsDateRange) => {
-    const fetchId = ++fetchIdRef.current
-    activeFetchCountRef.current++
+  const fetchData = useCallback(
+    async (range: StatsDateRange, weekStartsOn: WeekStartDay) => {
+      const fetchId = ++fetchIdRef.current
+      activeFetchCountRef.current++
 
-    const finalizeFetch = () => {
-      activeFetchCountRef.current = Math.max(0, activeFetchCountRef.current - 1)
-      setIsLoading(activeFetchCountRef.current > 0)
-    }
+      const finalizeFetch = () => {
+        activeFetchCountRef.current = Math.max(
+          0,
+          activeFetchCountRef.current - 1,
+        )
+        setIsLoading(activeFetchCountRef.current > 0)
+      }
 
-    try {
-      const stats = await readStats(range)
-      finalizeFetch()
-      if (fetchIdRef.current !== fetchId) return
-      setByCurrency(stats)
-    } catch (error) {
-      finalizeFetch()
-      throw error
-    }
-  }, [])
+      try {
+        const stats = await readStats(range, weekStartsOn)
+        finalizeFetch()
+        if (fetchIdRef.current !== fetchId) return
+        setByCurrency(stats)
+      } catch (error) {
+        finalizeFetch()
+        throw error
+      }
+    },
+    [],
+  )
   const isFocused = useIsFocused()
   const isTabActive = useIsActiveTab()
   const isVisible = isFocused && isTabActive
   const lastFetchedRef = useRef<
-    { range: StatsDateRange; signal: string } | undefined
+    | {
+        range: StatsDateRange
+        signal: string
+        weekStartsOn: WeekStartDay
+      }
+    | undefined
   >(undefined)
   useEffect(() => {
     // Skip while another screen covers this one or another tab is showing;
     // the fetch runs when it becomes visible again.
     if (!isVisible) return
     const last = lastFetchedRef.current
-    if (last && last.range === dateRange && last.signal === dbChangeSignal) {
+    if (
+      last &&
+      last.range === dateRange &&
+      last.signal === dbChangeSignal &&
+      last.weekStartsOn === weekStartsOn
+    ) {
       return
     }
     // A range change (user action) fetches now; a data change is debounced so
     // a burst of writes refetches once. Background refetches keep the stale
     // data on screen: setters already flip isLoading for range changes.
-    const rangeChanged = !last || last.range !== dateRange
+    const rangeChanged =
+      !last || last.range !== dateRange || last.weekStartsOn !== weekStartsOn
     const timer = setTimeout(
       () => {
-        lastFetchedRef.current = { range: dateRange, signal: dbChangeSignal }
-        fetchData(dateRange).catch((error) =>
+        lastFetchedRef.current = {
+          range: dateRange,
+          signal: dbChangeSignal,
+          weekStartsOn,
+        }
+        fetchData(dateRange, weekStartsOn).catch((error) =>
           logger.error("stats fetch failed", error),
         )
       },
@@ -394,12 +423,12 @@ export function useStats(init?: UseStatsInit): UseStatsReturn {
     return () => {
       clearTimeout(timer)
     }
-  }, [dateRange, dbChangeSignal, fetchData, isVisible])
+  }, [dateRange, dbChangeSignal, fetchData, isVisible, weekStartsOn])
   const refetch = useCallback(() => {
     setIsLoading(true)
-    statsCache.forget(statsCacheKey(dateRange))
-    return fetchData(dateRange)
-  }, [dateRange, fetchData])
+    statsCache.forget(statsCacheKey(dateRange, weekStartsOn))
+    return fetchData(dateRange, weekStartsOn)
+  }, [dateRange, fetchData, weekStartsOn])
   return {
     byCurrency,
     supplementByCurrency,

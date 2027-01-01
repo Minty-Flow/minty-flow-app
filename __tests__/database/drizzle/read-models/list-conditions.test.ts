@@ -9,6 +9,7 @@ vi.mock("~/styles/theme/registry", () => ({ getThemeStrict: () => null }))
 vi.mock("~/stores/transfers-preferences.store", () => ({
   TransferLayoutEnum: { COMBINE: "combine", SEPARATE: "separate" },
 }))
+vi.mock("~/hooks/use-week-starts-on", () => ({ useWeekStartsOn: () => 0 }))
 // Section keys only: local calendar parts, with weeks starting on Sunday.
 vi.mock("~/utils/time-utils", () => {
   const pad = (n: number) => String(n).padStart(2, "0")

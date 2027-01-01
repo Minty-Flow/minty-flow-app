@@ -1,6 +1,7 @@
 import { type Calendar, getCalendars } from "expo-localization"
 
 let cached: { calendar: Calendar | undefined } | null = null
+const listeners = new Set<() => void>()
 
 /**
  * The device's calendar settings. Reading them is a synchronous native call
@@ -12,7 +13,15 @@ export function getDeviceCalendar(): Calendar | undefined {
   return cached.calendar
 }
 
+export function subscribeDeviceCalendar(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 /** Call when the settings may have changed: when the app returns to the front. */
 export function forgetDeviceCalendar(): void {
   cached = null
+  for (const listener of listeners) listener()
 }

@@ -5,6 +5,7 @@
 import { and, eq, getTableName, sql } from "drizzle-orm"
 import { useEffect, useState } from "react"
 
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import {
   DEFAULT_SEARCH_STATE,
   DEFAULT_TRANSACTION_LIST_FILTER_STATE,
@@ -118,10 +119,16 @@ export interface SectionTotals {
 export function foldSectionTotals(
   rows: Awaited<ReturnType<typeof sectionTotalsQuery>>,
   groupBy: GroupByOption,
+  weekStartsOn?: number,
 ): Map<string, SectionTotals> {
   const sections = new Map<string, SectionTotals>()
   for (const row of rows) {
-    const { key } = getSectionKeyAndTitle(new Date(row.date), groupBy, "")
+    const { key } = getSectionKeyAndTitle(
+      new Date(row.date),
+      groupBy,
+      "",
+      weekStartsOn,
+    )
     let section = sections.get(key)
     if (!section) {
       section = { totals: {}, count: 0 }
@@ -149,6 +156,7 @@ function readListTotals(
   to: string,
   scope: ListScope,
   groupBy: GroupByOption,
+  weekStartsOn: number,
 ): ListTotals {
   const dated = { ...scope, section: "main" as const }
   return {
@@ -156,6 +164,7 @@ function readListTotals(
     sectionTotals: foldSectionTotals(
       sectionTotalsQuery(from, to, dated, groupBy).all(),
       groupBy,
+      weekStartsOn,
     ),
   }
 }
@@ -198,15 +207,19 @@ export function useListTotals({
   groupBy: GroupByOption
   rowsReady: boolean
 }): ListTotals | undefined {
-  const key = JSON.stringify([from, to, scope, groupBy])
+  const weekStartsOn = useWeekStartsOn()
+  const key = JSON.stringify([from, to, scope, groupBy, weekStartsOn])
   const [result, setResult] = useState<{ key: string; totals: ListTotals }>()
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` covers the range, scope and grouping
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` covers the range, scope, grouping and week start
   useEffect(() => {
     if (!rowsReady) return
     const read = () => {
       try {
-        setResult({ key, totals: readListTotals(from, to, scope, groupBy) })
+        setResult({
+          key,
+          totals: readListTotals(from, to, scope, groupBy, weekStartsOn),
+        })
       } catch (error) {
         logger.error("Failed to sum the list totals", {
           error: String(error),
@@ -222,7 +235,7 @@ export function useListTotals({
       cancelIdleCallback(handle)
       stop()
     }
-  }, [key, rowsReady])
+  }, [key, rowsReady, weekStartsOn])
 
   return result?.key === key ? result.totals : undefined
 }

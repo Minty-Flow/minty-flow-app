@@ -158,12 +158,13 @@ export function buildStatsDateRange(
 export function formatIntervalLabel(
   date: Date,
   interval: "day" | "week" | "month" | "year",
+  weekStartsOn?: number,
 ): string {
   switch (interval) {
     case "day":
       return formatShortMonthDay(date)
     case "week":
-      return `W${getAppWeek(date)}`
+      return `W${getAppWeek(date, weekStartsOn)}`
     case "month":
       return formatShortMonthName(date)
     case "year":
@@ -179,11 +180,12 @@ export function generateDateBuckets(
   from: Date,
   to: Date,
   interval: "day" | "week" | "month" | "year",
+  weekStartsOn?: number,
 ): Date[] {
   const buckets: Date[] = []
   let cursor =
     interval === "week"
-      ? startOfAppWeek(from)
+      ? startOfAppWeek(from, weekStartsOn)
       : interval === "month"
         ? startOfMonth(from)
         : interval === "year"

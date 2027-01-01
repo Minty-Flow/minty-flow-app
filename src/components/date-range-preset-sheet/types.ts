@@ -17,7 +17,7 @@ export type PresetButtonId =
 
 export interface PresetOption {
   id: DateRangePresetId
-  getRange: () => { start: Date; end: Date }
+  getRange: (weekStartsOn?: number) => { start: Date; end: Date }
 }
 
 export type ExpandedSection = "custom" | null

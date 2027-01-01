@@ -24,6 +24,7 @@ import {
 import { useTransactions } from "~/database/drizzle/read-models/transaction-read-model"
 import { useProfileImage } from "~/hooks/use-profile-image"
 import { useDayKey } from "~/hooks/use-time-reactivity"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import { useBudgetPaceStore } from "~/stores/budget-pace.store"
 import { useMoneyFormattingStore } from "~/stores/money-formatting.store"
 import { usePendingTransactionsStore } from "~/stores/pending-transactions.store"
@@ -71,6 +72,7 @@ function HomeScreen() {
   // The list and summary read the deferred copy, so typing never waits for them.
   const listSearchState = useDeferredValue(searchState)
   const transferLayout = useTransfersPreferencesStore((s) => s.layout)
+  const weekStartsOn = useWeekStartsOn()
   // dayKey re-bumps on app-foreground and at each date change, so "this month"
   // re-derives after a month rollover instead of serving a memoized stale range.
   const dayKey = useDayKey()
@@ -121,6 +123,7 @@ function HomeScreen() {
     rows,
     filterState.groupBy,
     allTimeLabel,
+    weekStartsOn,
   ).map((section) => {
     const whole = totals?.sectionTotals.get(section.key)
     return {

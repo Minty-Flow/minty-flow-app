@@ -12,11 +12,17 @@ import type { Goal } from "~/types/goals"
 import type { Loan } from "~/types/loans"
 import {
   getBudgetPeriodKey,
+  getBudgetProgressModel,
   getGoalProgressModel,
   getLoanProgressModel,
 } from "~/utils/planning-progress"
 
-const weekly = { period: "weekly" as const, startDate: new Date(2026, 0, 1) }
+const weekly = {
+  period: "weekly" as const,
+  startDate: new Date(2026, 0, 1),
+  endDate: null,
+  amount: 10_000,
+}
 
 describe("getBudgetPeriodKey", () => {
   it("changes when the app's week starts, not on the ISO Monday", () => {
@@ -31,6 +37,15 @@ describe("getBudgetPeriodKey", () => {
     expect(getBudgetPeriodKey(weekly, new Date(2026, 0, 11, 8))).toBe(
       getBudgetPeriodKey(weekly, new Date(2026, 0, 17, 22)),
     )
+  })
+
+  it("uses an explicit week start when one is given", () => {
+    const sunday = new Date(2026, 0, 11, 12)
+    expect(getBudgetPeriodKey(weekly, sunday, 6)).toBe("2026-01-10")
+    expect(getBudgetPeriodKey(weekly, sunday, 0)).toBe("2026-01-11")
+    const model = getBudgetProgressModel(weekly, 0, sunday, 6)
+    expect(model.periodStart).toEqual(new Date(2026, 0, 10))
+    expect(model.periodEnd.getDate()).toBe(16)
   })
 })
 

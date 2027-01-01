@@ -32,6 +32,7 @@ import { View } from "~/components/ui/view"
 import { TRANSACTION_LIST_WINDOW } from "~/constants/list-window"
 import type { TransactionWithRelations } from "~/database/drizzle/read-models/transaction-read-model"
 import { useSingleOpenSwipeable } from "~/hooks/use-transaction-list-state"
+import { useWeekStartsOn } from "~/hooks/use-week-starts-on"
 import { useTransfersPreferencesStore } from "~/stores/transfers-preferences.store"
 import { useUpcomingSectionStore } from "~/stores/upcoming-section.store"
 import { NewEnum } from "~/types/new"
@@ -80,6 +81,7 @@ export function TransactionSectionList({
 }: TransactionSectionListProps) {
   const { t } = useTranslation()
   const transferLayout = useTransfersPreferencesStore((s) => s.layout)
+  const weekStartsOn = useWeekStartsOn()
   const allTimeLabel = t("components.filters.groupByOptions.allTime")
   // Upcoming follows the structural filters and search, like the main list.
   const upcomingSource = useMemo(
@@ -97,8 +99,16 @@ export function TransactionSectionList({
         ),
         filterState.groupBy,
         allTimeLabel,
+        weekStartsOn,
       ),
-    [transactionsFull, filterState, searchState, transferLayout, allTimeLabel],
+    [
+      transactionsFull,
+      filterState,
+      searchState,
+      transferLayout,
+      allTimeLabel,
+      weekStartsOn,
+    ],
   )
 
   return (
