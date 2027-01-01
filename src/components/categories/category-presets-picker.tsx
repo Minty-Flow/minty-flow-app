@@ -3,6 +3,9 @@
  * Presets: the core categories first, then optional packs grouped by life
  * situation (Student, Car owner, …). A pack header adds or removes its whole
  * pack. Presets the user already has show checked and dimmed and can't be picked.
+ *
+ * Selection is controlled and creating the presets is the caller's job, so
+ * onboarding can defer the writes to the end of the flow.
  */
 import { type ReactNode, useEffect, useState, useTransition } from "react"
 import { useTranslation } from "react-i18next"
@@ -23,22 +26,24 @@ import {
   presetKey,
 } from "~/constants/pre-sets-categories"
 import { useCategoriesByTypeQuery } from "~/database/drizzle/read-models/category-read-model"
-import { createCategory } from "~/database/services/category-service"
 import type { Category, CategoryType } from "~/types/categories"
-import { logger } from "~/utils/logger"
-import { Toast } from "~/utils/toast"
 
 type Props = {
   type: CategoryType
-  /** Onboarding pre-selects the core presets so the user can just continue. */
-  preselectCore: boolean
+  /** The picked preset keys; the picker does not keep its own selection. */
+  selectedKeys: string[]
+  onSelectedChange: (keys: string[]) => void
   header?: ReactNode
   /** Label of the bottom button for the current selection size. */
   buttonLabel: (count: number) => string
   /** Whether the button needs at least one selection. */
   requireSelection: boolean
-  /** Runs after the selected presets were created. */
-  onDone: () => void
+  /**
+   * The picked presets that the user does not already have. Creating them is
+   * the caller's job; the picker only waits for it and keeps the button
+   * disabled meanwhile. Callers report their own errors.
+   */
+  onDone: (presets: CategoryPreset[]) => void | Promise<void>
 }
 
 export function CategoryPresetsPicker(props: Props) {
@@ -61,7 +66,8 @@ export function CategoryPresetsPicker(props: Props) {
 
 function PickerInner({
   type,
-  preselectCore,
+  selectedKeys,
+  onSelectedChange,
   header,
   buttonLabel,
   requireSelection,
@@ -78,53 +84,33 @@ function PickerInner({
   const availableKeys = (presets: CategoryPreset[]) =>
     presets.map(presetKey).filter((k) => !addedKeys.has(k))
 
-  const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(preselectCore ? availableKeys(core) : []),
-  )
+  const selected = new Set(selectedKeys)
+  // Presets the user already has stay dimmed and are never created, so they
+  // are not counted as part of the selection.
+  const pickedCount = [...selected].filter((k) => !addedKeys.has(k)).length
   const [saving, startTransition] = useTransition()
 
-  const setMany = (keys: string[], on: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      for (const k of keys) {
-        if (on) next.add(k)
-        else next.delete(k)
-      }
-      return next
-    })
+  const setMany = (keys: string[], on: boolean) => {
+    const next = new Set(selected)
+    for (const k of keys) {
+      if (on) next.add(k)
+      else next.delete(k)
+    }
+    onSelectedChange([...next])
+  }
 
   const allKeys = availableKeys(allPresets)
   const allSelected =
     allKeys.length > 0 && allKeys.every((k) => selected.has(k))
 
   const handleDone = () => {
+    // Skip presets already added: after a partial failure the retry must not
+    // create the ones that succeeded a second time.
+    const chosen = allPresets.filter(
+      (p) => selected.has(presetKey(p)) && !addedKeys.has(presetKey(p)),
+    )
     startTransition(async () => {
-      // Skip presets already added: after a partial failure the retry must not
-      // create the ones that succeeded a second time.
-      const toCreate = allPresets.filter(
-        (p) => selected.has(presetKey(p)) && !addedKeys.has(presetKey(p)),
-      )
-      const results = await Promise.allSettled(
-        toCreate.map((preset) =>
-          createCategory({
-            name: t(preset.name),
-            type: preset.type,
-            icon: preset.icon,
-            colorSchemeName: preset.colorSchemeName,
-          }),
-        ),
-      )
-      const failed = results.find((r) => r.status === "rejected")
-      if (failed?.status === "rejected") {
-        const error = failed.reason
-        logger.error("Error creating preset categories", { error })
-        Toast.error({
-          title: t("common.toast.error"),
-          description: t("components.categories.form.toast.createFailed"),
-        })
-        return
-      }
-      onDone()
+      await onDone(chosen)
     })
   }
 
@@ -153,9 +139,9 @@ function PickerInner({
 
       <View style={styles.selectionBar}>
         <Text style={styles.selectionCount}>
-          {selected.size > 0
+          {pickedCount > 0
             ? t("components.categories.presets.selectedCount", {
-                count: selected.size,
+                count: pickedCount,
               })
             : t("components.categories.presets.noneSelected")}
         </Text>
@@ -226,10 +212,10 @@ function PickerInner({
       <View style={styles.buttonRow}>
         <Button
           onPress={handleDone}
-          disabled={saving || (requireSelection && selected.size === 0)}
+          disabled={saving || (requireSelection && pickedCount === 0)}
           style={styles.button}
         >
-          <Text style={styles.buttonText}>{buttonLabel(selected.size)}</Text>
+          <Text style={styles.buttonText}>{buttonLabel(pickedCount)}</Text>
         </Button>
       </View>
     </View>

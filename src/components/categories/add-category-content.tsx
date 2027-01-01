@@ -14,8 +14,12 @@ import { ChevronIcon } from "~/components/ui/chevron-icon"
 import { Pressable } from "~/components/ui/pressable"
 import { Text } from "~/components/ui/text"
 import { View } from "~/components/ui/view"
+import type { CategoryPreset } from "~/constants/pre-sets-categories"
+import { createCategory } from "~/database/services/category-service"
 import { type CategoryType, CategoryTypeEnum } from "~/types/categories"
 import { NewEnum } from "~/types/new"
+import { logger } from "~/utils/logger"
+import { Toast } from "~/utils/toast"
 
 interface AddCategoryContentProps {
   type: CategoryType
@@ -29,6 +33,30 @@ export function AddCategoryContent({
   const router = useRouter()
   // Switching type reloads the picker, so a selection does not carry over.
   const [type, setType] = useState<CategoryType>(initialType)
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+
+  const handleDone = async (presets: CategoryPreset[]) => {
+    const results = await Promise.allSettled(
+      presets.map((preset) =>
+        createCategory({
+          name: t(preset.name),
+          type: preset.type,
+          icon: preset.icon,
+          colorSchemeName: preset.colorSchemeName,
+        }),
+      ),
+    )
+    const failed = results.find((r) => r.status === "rejected")
+    if (failed?.status === "rejected") {
+      logger.error("Error creating preset categories", { error: failed.reason })
+      Toast.error({
+        title: t("common.toast.error"),
+        description: t("components.categories.form.toast.createFailed"),
+      })
+      return
+    }
+    router.back()
+  }
 
   const header = (
     <View style={styles.header}>
@@ -40,7 +68,11 @@ export function AddCategoryContent({
               styles.segment,
               option === type ? styles.segmentActive : styles.segmentInactive,
             ]}
-            onPress={() => setType(option)}
+            onPress={() => {
+              if (option === type) return
+              setType(option)
+              setSelectedKeys([])
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: option === type }}
           >
@@ -98,12 +130,13 @@ export function AddCategoryContent({
       <CategoryPresetsPicker
         key={type}
         type={type}
-        preselectCore={false}
+        selectedKeys={selectedKeys}
+        onSelectedChange={setSelectedKeys}
         requireSelection
         buttonLabel={(count) =>
           t("components.categories.presets.addSelected", { count })
         }
-        onDone={() => router.back()}
+        onDone={handleDone}
       />
     </View>
   )
