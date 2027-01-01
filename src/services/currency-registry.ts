@@ -590,6 +590,8 @@ const CRYPTO_CURRENCIES: ReadonlyArray<
   { code: "ICP", name: "Internet Computer", isCrypto: true },
   { code: "CRO", name: "Cronos", isCrypto: true },
   { code: "ETC", name: "Ethereum Classic", isCrypto: true },
+  // TODO(credit): @dhyabi2 contributed Nano (XNO) — PR #308
+  { code: "XNO", name: "Nano", isCrypto: true },
 ] as const
 
 // Multinational currency country name overrides
