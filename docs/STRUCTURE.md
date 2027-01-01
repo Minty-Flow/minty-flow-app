@@ -123,7 +123,8 @@
 │       ├── stats-date-range.test.ts
 │       ├── tab-highlight.test.ts
 │       ├── timestamp-scheduler.test.ts
-│       └── transaction-list-filters.test.ts
+│       ├── transaction-list-filters.test.ts
+│       └── week-start-list-reactivity.test.ts
 ├── .github/
 │   └── workflows/
 │       ├── board-sync.yml
